@@ -27,19 +27,21 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          test -n "$SUPABASE_URL"
-          test -n "$SUPABASE_PUBLISHABLE_KEY"
-          cat > client/config.js <<EOF
-          window.TRIO_CONFIG = {
-            url: "$SUPABASE_URL",
-            anonKey: "$SUPABASE_PUBLISHABLE_KEY",
-            livekitUrl: "wss://test-prj-yi0y2zgm.livekit.cloud",
-            livekitTokenEndpoint: "$SUPABASE_URL/functions/v1/livekit_token",
-            turnUrls: [],
-            turnUsername: "",
-            turnCredential: ""
-          };
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            cat > client/config.js <<EOF
+            window.TRIO_CONFIG = {
+              url: "$SUPABASE_URL",
+              anonKey: "$SUPABASE_PUBLISHABLE_KEY",
+              livekitUrl: "wss://test-prj-yi0y2zgm.livekit.cloud",
+              livekitTokenEndpoint: "$SUPABASE_URL/functions/v1/livekit_token",
+              turnUrls: [],
+              turnUsername: "",
+              turnCredential: ""
+            };
           EOF
+          else
+            test -f client/config.js
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
