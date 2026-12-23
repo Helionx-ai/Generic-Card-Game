@@ -4,274 +4,652 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TRIO // Dropship Browser</title>
-  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <style>
-    :root { --bg:#07080b; --panel:#10131a; --line:#232938; --text:#eef2ff; --muted:#8c96ad; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; }
-    * { box-sizing:border-box; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); }
-    .topbar { display:flex; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
-    .brand { font-weight:800; letter-spacing:.08em; color:var(--accent); margin-right:auto; }
-    input, select, button { background:#171c26; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:14px; }
-    button { cursor:pointer; font-weight:600; }
+    :root {
+      --bg:#06070a; --panel:#0f131b; --panel2:#151b26; --line:#242c3d;
+      --text:#eef2ff; --muted:#8e9ab2; --accent:#38bdf8; --ok:#22c55e;
+      --warn:#f59e0b; --bad:#ef4444;
+    }
+    * { box-sizing:border-box; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 55%); color:var(--text); min-height:100vh; }
+    .topbar { display:flex; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:rgba(15,19,27,.9); backdrop-filter:blur(10px); flex-wrap:wrap; }
+    .brand { font-weight:900; letter-spacing:.1em; color:var(--accent); margin-right:auto; }
+    input, select, button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:14px; }
+    button { cursor:pointer; font-weight:700; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
     button.primary { background:var(--accent); color:#041018; border-color:transparent; }
-    button.danger { background:rgba(239,68,68,.15); border-color:var(--bad); color:#fca5a5; }
-    .layout { display:grid; grid-template-columns: 1fr 300px; gap:16px; padding:16px; max-width:1200px; margin:0 auto; }
-    @media (max-width:860px){ .layout{ grid-template-columns:1fr; } }
-    .browser-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-    .room-list { display:flex; flex-direction:column; gap:8px; }
-    .room-row { display:grid; grid-template-columns: 1.5fr 1fr 90px 110px 90px; gap:10px; align-items:center; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
-    .pill { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block; text-align:center; }
+    button.danger { background:rgba(239,68,68,.16); border-color:var(--bad); color:#fca5a5; }
+    .wrap { max-width:1120px; margin:0 auto; padding:16px; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+    .rooms { display:flex; flex-direction:column; gap:8px; }
+    .room-row { display:grid; grid-template-columns:1.6fr 1fr 90px 115px 92px; gap:10px; align-items:center; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+    @media (max-width:780px){ .room-row{ grid-template-columns:1fr auto; } }
+    .pill { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:800; display:inline-block; }
     .waiting { background:rgba(34,197,94,.16); color:#86efac; }
     .ingame { background:rgba(245,158,11,.16); color:#fcd34d; }
-    .side { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
-    .hand { display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
-    .card { width:84px; height:122px; border-radius:10px; background:#151924; border:1px solid #334155; display:flex; flex-direction:column; justify-content:space-between; padding:8px; font-weight:800; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+    .hand { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
+    .card { width:88px; height:128px; border-radius:10px; background:var(--panel2); border:1px solid #334155; padding:8px; display:flex; flex-direction:column; justify-content:space-between; font-weight:900; user-select:none; }
+    .card.playable { border-color:var(--accent); cursor:pointer; }
+    .card.red { color:#fb7185; }
     .hidden { display:none !important; }
-    .lb-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1a2030; font-size:13px; }
+    .grid-table { display:grid; grid-template-columns:1fr 290px; gap:14px; }
+    @media (max-width:860px){ .grid-table{ grid-template-columns:1fr; } }
+    .feed { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); max-height:320px; overflow:auto; }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="brand">TRIO // LOBBY</div>
-    <input id="authUser" placeholder="Username" style="width:130px" />
-    <input id="authPass" type="password" placeholder="Password" style="width:130px" />
-    <button id="loginBtn">Login</button>
-    <button id="signupBtn">Sign Up</button>
-    <span id="authStatus" style="font-size:12px;color:var(--muted)">Guest</span>
+    <div class="brand">TRIO // SUPABASE</div>
+    <input id="nameInput" placeholder="Callsign" maxlength="18" style="width:150px" />
+    <span id="lobbyStatus" style="font-size:12px;color:var(--muted)">Connecting...</span>
   </div>
 
-  <div id="browserView" class="layout">
-    <div>
-      <div class="browser-bar">
-        <input id="codeInput" placeholder="ROOM CODE" maxlength="6" style="width:130px;text-transform:uppercase" />
-        <button id="joinCodeBtn" class="primary">Join Code</button>
-        <input id="roomNameInput" placeholder="Table Name" style="width:170px" />
-        <select id="maxSeatsInput"><option value="4">4 Seats</option><option value="5">5 Seats</option><option value="6" selected>6 Seats</option></select>
-        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="privateInput" /> Private</label>
-        <button id="createRoomBtn" class="primary">Host Room</button>
-        <button id="refreshBtn">Refresh</button>
-        <select id="filterInput"><option value="ALL">All</option><option value="WAITING">Waiting Only</option><option value="PUBLIC">Public Only</option></select>
-      </div>
-      <div id="roomList" class="room-list"></div>
+  <div id="browserView" class="wrap">
+    <div class="toolbar">
+      <input id="codeInput" placeholder="CODE" maxlength="6" style="width:110px;text-transform:uppercase" />
+      <button id="joinCodeBtn" class="primary">Join Code</button>
+      <input id="roomNameInput" placeholder="Table Name" maxlength="26" style="width:170px" />
+      <select id="maxSeatsInput">
+        <option value="3">3 Seats</option>
+        <option value="4">4 Seats</option>
+        <option value="5">5 Seats</option>
+        <option value="6" selected>6 Seats</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px">
+        <input type="checkbox" id="privateInput" /> Private
+      </label>
+      <button id="hostBtn" class="primary">Host Room</button>
+      <select id="filterInput">
+        <option value="ALL">All Rooms</option>
+        <option value="WAITING">Waiting Only</option>
+        <option value="PUBLIC">Public Only</option>
+      </select>
     </div>
-
-    <aside class="side">
-      <div style="font-weight:700;margin-bottom:8px">Leaderboard (Top 50)</div>
-      <div id="leaderboard"></div>
-    </aside>
+    <div id="roomList" class="rooms"></div>
   </div>
 
-  <div id="tableView" class="layout hidden">
-    <div class="side">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div><strong id="tableTitle">ROOM</strong> <span id="tableMeta" style="color:var(--muted);font-size:13px"></span></div>
-        <div style="display:flex;gap:8px">
-          <button id="startBtn" class="primary">Start Round</button>
-          <button id="micBtn">Mic: OFF</button>
-          <button id="dropBtn" class="danger">Drop Early</button>
-          <button id="leaveBtn">Leave</button>
+  <div id="tableView" class="wrap hidden">
+    <div class="grid-table">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <strong id="roomTitle">ROOM</strong>
+            <span id="roomMeta" style="color:var(--muted);font-size:13px"></span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="startBtn" class="primary">Deal Round</button>
+            <button id="micBtn">Mic: OFF</button>
+            <button id="dropBtn" class="danger">Drop Early</button>
+            <button id="leaveBtn">Leave</button>
+          </div>
         </div>
+
+        <div id="seatsBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+        <div id="handArea" class="hand"></div>
+        <div id="turnHint" style="font-size:13px;color:var(--muted)"></div>
       </div>
-      <div id="playersBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
-      <div id="handView" class="hand"></div>
-      <div style="font-size:12px;color:var(--muted)">Click a card in your hand while it's your turn to draw 1 & discard that card.</div>
+
+      <div class="panel">
+        <div style="font-weight:800;margin-bottom:8px">Table Log & Voice Mesh</div>
+        <div id="feed" class="feed"></div>
+        <div id="audioSink"></div>
+      </div>
     </div>
-    <aside class="side">
-      <div style="font-weight:700;margin-bottom:8px">Voice Mesh & Feed</div>
-      <div id="feed" style="font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px"></div>
-      <div id="audioSink"></div>
-    </aside>
   </div>
 
-  <script>
-    const API_BASE = "https://YOUR-APP.koyeb.app"; // <-- replace with your Koyeb URL
-    let token = localStorage.getItem("trio_token") || "";
-    let roomsCache = [];
-    let currentRoom = null;
-    let socket = null;
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // --- WebRTC Mesh State ---
+    const SUPABASE_URL = "https://whtnkhvdzugtsbjrrjdy.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_t67eTuz0_EoCB-iS5Te6mw_ziAIFdS3";
+    const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const myId = crypto.randomUUID().slice(0, 8);
+    const savedName = localStorage.getItem("trio_name") || `Player_${myId.slice(0, 4)}`;
+    const nameInput = document.getElementById("nameInput");
+    nameInput.value = savedName;
+    nameInput.onchange = () => localStorage.setItem("trio_name", nameInput.value.trim() || savedName);
+
+    const SUITS = ["♠", "♥", "♦", "♣"];
+    const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K", "A"];
+
+    // --- Deterministic PRNG & Seeded Deck ---
+    function mulberry32(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      let a = h >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function makeSeededDeck(seedStr) {
+      const rng = mulberry32(seedStr);
+      const d = [];
+      for (const s of SUITS) for (const r of RANKS) d.push({ suit: s, rank: r });
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    async function hashHand(hand) {
+      const data = new TextEncoder().encode(JSON.stringify(hand));
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    }
+
+    function evalHand(cards = []) {
+      const nums = cards.map(c => typeof c.rank === "number" ? c.rank : null);
+      const isSequence = nums.length === 3 && nums.every(n => n !== null) && (() => {
+        const s = [...nums].sort((a, b) => a - b);
+        return s[1] === s[0] + 1 && s[2] === s[1] + 1;
+      })();
+      const counts = new Map();
+      for (const c of cards) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
+      const canceled = new Set([...counts.entries()].filter(([, n]) => n >= 2).map(([r]) => r));
+      let score = 0;
+      for (const c of cards) if (!canceled.has(c.rank)) score += typeof c.rank === "number" ? c.rank : 10;
+      return { isSequence, score, canceled };
+    }
+
+    function log(msg) {
+      const el = document.getElementById("feed");
+      const row = document.createElement("div");
+      row.textContent = msg;
+      el.prepend(row);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    // --- Global Among Us-style Lobby via Presence ---
+    const lobbyRooms = new Map();
+    const lobbyCh = sb.channel("trio:lobby", { config: { presence: { key: myId } } });
+
+    lobbyCh.on("presence", { event: "sync" }, () => {
+      lobbyRooms.clear();
+      const state = lobbyCh.presenceState();
+      for (const entries of Object.values(state)) {
+        for (const meta of entries) {
+          if (!meta.roomId) continue;
+          const r = lobbyRooms.get(meta.roomId) || {
+            id: meta.roomId,
+            name: meta.roomName,
+            host: meta.hostName,
+            maxSeats: meta.maxSeats,
+            isPrivate: meta.isPrivate,
+            status: meta.status,
+            count: 0
+          };
+          r.count += 1;
+          if (meta.isHost) { r.host = meta.name; r.status = meta.status; }
+          lobbyRooms.set(meta.roomId, r);
+        }
+      }
+      renderLobby();
+    });
+
+    lobbyCh.subscribe((st) => {
+      document.getElementById("lobbyStatus").textContent = st === "SUBSCRIBED" ? "Lobby Online" : st;
+    });
+
+    function renderLobby() {
+      const filter = document.getElementById("filterInput").value;
+      const rooms = [...lobbyRooms.values()].filter(r => {
+        if (filter === "WAITING") return r.status === "WAITING";
+        if (filter === "PUBLIC") return !r.isPrivate;
+        return true;
+      });
+
+      const list = document.getElementById("roomList");
+      list.innerHTML = rooms.length ? rooms.map(r => `
+        <div class="room-row">
+          <div><strong>${r.isPrivate ? "🔒 " : ""}${escapeHtml(r.name)}</strong> <span style="color:var(--muted);font-size:12px">#${r.id}</span></div>
+          <div style="color:var(--muted);font-size:13px">${escapeHtml(r.host)}</div>
+          <div>${r.count}/${r.maxSeats}</div>
+          <div><span class="pill ${r.status === "WAITING" ? "waiting" : "ingame"}">${r.status}</span></div>
+          <div><button class="primary" data-join="${r.id}" ${r.status !== "WAITING" || r.count >= r.maxSeats ? "disabled" : ""}>Join</button></div>
+        </div>
+      `).join("") : `<div class="panel" style="color:var(--muted)">No active tables. Host one to start.</div>`;
+
+      list.querySelectorAll("[data-join]").forEach(btn => {
+        btn.onclick = () => enterRoom(btn.dataset.join, { joining: true });
+      });
+    }
+
+    // --- Room State + Deterministic Host Handoff + WebRTC Mesh ---
+    let roomCh = null;
+    let roomState = null;
     let localStream = null;
     let micOn = false;
-    const peers = new Map(); // peerSocketId -> RTCPeerConnection
+    const seenActions = new Set();
+    const peers = new Map();
     const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
-    function logFeed(msg) {
-      const el = document.getElementById("feed");
-      const d = document.createElement("div");
-      d.textContent = msg;
-      el.prepend(d);
+    function pickCanonicalHost(presenceState) {
+      const entries = Object.entries(presenceState).map(([id, arr]) => ({
+        id,
+        joinedAt: arr[0]?.joinedAt ?? Number.MAX_SAFE_INTEGER
+      }));
+      entries.sort((a, b) => (a.joinedAt - b.joinedAt) || a.id.localeCompare(b.id));
+      return entries[0]?.id || null;
     }
 
-    async function auth(path) {
-      const username = document.getElementById("authUser").value;
-      const password = document.getElementById("authPass").value;
-      const res = await fetch(`${API_BASE}/api/${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+    function syncHostFromPresence(ps) {
+      if (!roomState) return;
+      const nextHost = pickCanonicalHost(ps);
+      if (!nextHost) return;
+      const prevHost = roomState.hostId;
+      roomState.hostId = nextHost;
+
+      if (prevHost !== myId && nextHost === myId && roomState.status === "IN_PROGRESS" && roomState.roundSeed) {
+        const fullDeck = makeSeededDeck(roomState.roundSeed);
+        roomState.deck = fullDeck.slice(roomState.drawIndex || 0);
+        log(`Took over as host for round ${roomState.roundId} (cursor ${roomState.drawIndex || 0}).`);
+        broadcastState(true);
+      }
+    }
+
+    async function enterRoom(roomId, opts = {}) {
+      const code = String(roomId || "").trim().toUpperCase();
+      if (!code) return;
+      await leaveRoom(false);
+
+      const callsign = nameInput.value.trim() || savedName;
+      const isHost = Boolean(opts.host);
+      const joinedAt = Date.now();
+
+      roomState = {
+        id: code,
+        name: opts.name || `${callsign}'s Table`,
+        hostId: isHost ? myId : null,
+        hostName: callsign,
+        maxSeats: opts.maxSeats || 6,
+        isPrivate: Boolean(opts.isPrivate),
+        status: "WAITING",
+        dealerId: null,
+        turnIdx: 0,
+        stateSeq: 0,
+        roundId: null,
+        roundSeed: null,
+        drawIndex: 0,
+        handHashes: {},
+        deck: [],
+        players: [{ id: myId, name: callsign, hand: [], cardCount: 0 }]
+      };
+
+      roomCh = sb.channel(`trio:room:${code}`, {
+        config: { broadcast: { self: false }, presence: { key: myId } }
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || "Auth failed");
-      token = data.token;
-      localStorage.setItem("trio_token", token);
-      document.getElementById("authStatus").textContent = `Logged in: ${data.user.username} (${data.user.elo} Elo)`;
-      connectSocket();
-      loadLeaderboard();
-    }
 
-    async function loadLeaderboard() {
-      const res = await fetch(`${API_BASE}/api/leaderboard`);
-      const data = await res.json();
-      const box = document.getElementById("leaderboard");
-      box.innerHTML = (data.leaderboard || []).map((u, i) =>
-        `<div class="lb-row"><span>#${i+1} ${u.username}</span><span>${u.elo} Elo · ${u.wins}W</span></div>`
-      ).join("");
-    }
+      roomCh.on("presence", { event: "sync" }, () => {
+        const ps = roomCh.presenceState();
+        const activeIds = Object.keys(ps);
+        const names = new Map();
+        for (const [id, arr] of Object.entries(ps)) names.set(id, arr[0]?.name || id);
 
-    function connectSocket() {
-      if (socket) socket.disconnect();
-      socket = io(API_BASE, { auth: { token } });
+        const existingById = new Map(roomState.players.map(p => [p.id, p]));
+        roomState.players = activeIds.map(id => ({
+          id,
+          name: names.get(id) || id,
+          hand: existingById.get(id)?.hand || [],
+          cardCount: existingById.get(id)?.cardCount ?? (existingById.get(id)?.hand?.length || 0)
+        }));
 
-      socket.on("lobby:rooms", (list) => { roomsCache = list; renderRooms(); });
-      socket.on("error:msg", (m) => alert(m));
-
-      socket.on("room:state", (room) => {
-        currentRoom = room;
-        document.getElementById("browserView").classList.add("hidden");
-        document.getElementById("tableView").classList.remove("hidden");
+        syncHostFromPresence(ps);
+        if (roomState.hostId === myId) broadcastState(false);
         renderTable();
       });
 
-      socket.on("round:end", ({ reason, results }) => {
-        const summary = results.map(r => `${r.username}: ${r.score}pts${r.won ? " (WIN)" : ""}`).join(" | ");
-        logFeed(`[${reason}] ${summary}`);
-      });
+      roomCh.on("broadcast", { event: "msg" }, async ({ payload }) => {
+        if (!roomState) return;
+        if (payload.targetId && payload.targetId !== myId) return;
 
-      // WebRTC Mesh Signaling
-      socket.on("webrtc:peers", async ({ peers: existing }) => {
-        for (const peerId of existing) await createPeer(peerId, true);
-      });
-      socket.on("webrtc:peer_joined", async ({ peerSocketId }) => {
-        await createPeer(peerSocketId, false);
-      });
-      socket.on("webrtc:signal", async ({ fromSocketId, signal }) => {
-        const pc = peers.get(fromSocketId) || await createPeer(fromSocketId, false);
-        if (signal.sdp) {
-          await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-          if (signal.sdp.type === "offer") {
-            const ans = await pc.createAnswer();
-            await pc.setLocalDescription(ans);
-            socket.emit("webrtc:signal", { targetSocketId: fromSocketId, signal: { sdp: pc.localDescription } });
+        if (payload.kind === "webrtc") {
+          await handleSignal(payload.fromId, payload.signal);
+          return;
+        }
+
+        if (payload.kind === "state") {
+          const incoming = payload.state;
+          const sameRound = incoming.roundId === roomState.roundId;
+          if (sameRound && (incoming.stateSeq || 0) < (roomState.stateSeq || 0)) return;
+          if (!sameRound && (incoming.stateSeq || 0) <= (roomState.stateSeq || 0) && roomState.roundId) return;
+
+          const myPrevHand = roomState.players.find(p => p.id === myId)?.hand || [];
+          const nextPlayers = incoming.players.map(p => ({
+            id: p.id,
+            name: p.name,
+            cardCount: p.cardCount ?? 0,
+            hand: p.id === myId ? (payload.handsById?.[myId] ?? myPrevHand) : []
+          }));
+
+          roomState = {
+            ...roomState,
+            ...incoming,
+            deck: roomState.hostId === myId && incoming.roundSeed
+              ? makeSeededDeck(incoming.roundSeed).slice(incoming.drawIndex || 0)
+              : [],
+            players: nextPlayers
+          };
+          renderTable();
+          return;
+        }
+
+        if (payload.kind === "round_end") {
+          if (payload.roundId && payload.roundId !== roomState.roundId) return;
+          log(`[${payload.reason}] ` + payload.results.map(r => `${r.name}: ${r.score}pts${r.won ? " WIN" : ""}`).join(" | "));
+          return;
+        }
+
+        if (roomState.hostId === myId) {
+          if (payload.actionId) {
+            if (seenActions.has(payload.actionId)) return;
+            seenActions.add(payload.actionId);
           }
-        } else if (signal.candidate) {
-          await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+          if (payload.roundId !== roomState.roundId) return;
+
+          if (payload.kind === "action_draw") {
+            if (payload.turnIdx !== roomState.turnIdx) return;
+            await handleDrawDiscard(payload.fromId, payload.discardIndex);
+          }
+          if (payload.kind === "action_drop") {
+            await handleDrop(payload.fromId);
+          }
         }
       });
-      socket.on("webrtc:peer_left", ({ peerSocketId }) => closePeer(peerSocketId));
+
+      roomCh.subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await roomCh.track({ name: callsign, joinedAt });
+          await lobbyCh.track({
+            roomId: code,
+            roomName: roomState.name,
+            hostName: roomState.hostName,
+            maxSeats: roomState.maxSeats,
+            isPrivate: roomState.isPrivate,
+            status: roomState.status,
+            isHost: roomState.hostId === myId,
+            name: callsign
+          });
+
+          const existingPeers = Object.keys(roomCh.presenceState()).filter(id => id !== myId);
+          for (const peerId of existingPeers) await createPeer(peerId, true);
+
+          document.getElementById("browserView").classList.add("hidden");
+          document.getElementById("tableView").classList.remove("hidden");
+          renderTable();
+        }
+      });
+    }
+
+    function broadcastState(bumpSeq = true) {
+      if (!roomCh || !roomState) return;
+      if (bumpSeq) roomState.stateSeq = (roomState.stateSeq || 0) + 1;
+
+      const handsById = {};
+      for (const p of roomState.players) handsById[p.id] = p.hand;
+      const publicPlayers = roomState.players.map(p => ({
+        id: p.id,
+        name: p.name,
+        cardCount: p.hand.length
+      }));
+
+      roomCh.send({
+        type: "broadcast",
+        event: "msg",
+        payload: {
+          kind: "state",
+          state: {
+            id: roomState.id,
+            name: roomState.name,
+            hostId: roomState.hostId,
+            hostName: roomState.hostName,
+            maxSeats: roomState.maxSeats,
+            isPrivate: roomState.isPrivate,
+            status: roomState.status,
+            dealerId: roomState.dealerId,
+            turnIdx: roomState.turnIdx,
+            stateSeq: roomState.stateSeq,
+            roundId: roomState.roundId,
+            roundSeed: roomState.roundSeed,
+            drawIndex: roomState.drawIndex,
+            handHashes: roomState.handHashes,
+            players: publicPlayers
+          },
+          handsById
+        }
+      });
+
+      lobbyCh.track({
+        roomId: roomState.id,
+        roomName: roomState.name,
+        hostName: roomState.hostName,
+        maxSeats: roomState.maxSeats,
+        isPrivate: roomState.isPrivate,
+        status: roomState.status,
+        isHost: roomState.hostId === myId,
+        name: nameInput.value.trim() || savedName
+      });
+    }
+
+    async function dealRound() {
+      if (roomState.hostId !== myId || roomState.players.length < 2) return;
+      const roundId = crypto.randomUUID().slice(0, 8);
+      const roundSeed = `${roundId}:${crypto.randomUUID()}`;
+      const deck = makeSeededDeck(roundSeed);
+
+      let cursor = 0;
+      roomState.roundId = roundId;
+      roomState.roundSeed = roundSeed;
+      roomState.status = "IN_PROGRESS";
+      roomState.deck = deck;
+      roomState.handHashes = {};
+      seenActions.clear();
+
+      for (const p of roomState.players) {
+        p.hand = [deck[cursor++], deck[cursor++], deck[cursor++]];
+        roomState.handHashes[p.id] = await hashHand(p.hand);
+      }
+      roomState.drawIndex = cursor;
+
+      for (const p of roomState.players) {
+        if (evalHand(p.hand).isSequence) {
+          await finishRound([p.id], "INSTANT_SEQUENCE");
+          return;
+        }
+      }
+      const dealerIdx = Math.max(0, roomState.players.findIndex(p => p.id === roomState.dealerId));
+      roomState.turnIdx = (dealerIdx + 1) % roomState.players.length;
+      broadcastState(true);
+      renderTable();
+    }
+
+    async function handleDrawDiscard(playerId, discardIndex) {
+      const idx = roomState.players.findIndex(p => p.id === playerId);
+      if (idx === -1 || idx !== roomState.turnIdx || roomState.status !== "IN_PROGRESS") return;
+      const p = roomState.players[idx];
+
+      let fullDeck = makeSeededDeck(roomState.roundSeed);
+      let cursor = roomState.drawIndex || 0;
+      if (cursor >= fullDeck.length) {
+        roomState.roundSeed = `${roomState.roundId}:${crypto.randomUUID()}`;
+        fullDeck = makeSeededDeck(roomState.roundSeed);
+        cursor = 0;
+      }
+
+      p.hand.push(fullDeck[cursor++]);
+      roomState.drawIndex = cursor;
+      roomState.deck = fullDeck.slice(cursor);
+
+      const safeIdx = discardIndex >= 0 && discardIndex < p.hand.length ? discardIndex : p.hand.length - 1;
+      p.hand.splice(safeIdx, 1);
+      roomState.handHashes[p.id] = await hashHand(p.hand);
+
+      if (evalHand(p.hand).isSequence) {
+        await finishRound([p.id], "INSTANT_SEQUENCE");
+        return;
+      }
+      roomState.turnIdx = (roomState.turnIdx + 1) % roomState.players.length;
+      broadcastState(true);
+      renderTable();
+    }
+
+    async function handleDrop(dropperId) {
+      if (roomState.status !== "IN_PROGRESS") return;
+      const scores = new Map(roomState.players.map(p => [p.id, evalHand(p.hand).score]));
+      const dropScore = scores.get(dropperId);
+      const others = roomState.players.filter(p => p.id !== dropperId);
+      const beatOrTie = others.some(p => scores.get(p.id) <= dropScore);
+      if (!beatOrTie) {
+        await finishRound([dropperId], "AUTO_WIN_DROP");
+      } else {
+        const minScore = Math.min(...scores.values());
+        const winners = roomState.players.filter(p => scores.get(p.id) === minScore).map(p => p.id);
+        await finishRound(winners, "SHOWDOWN");
+      }
+    }
+
+    async function finishRound(winnerIds, reason) {
+      roomState.status = "WAITING";
+      const results = roomState.players.map(p => {
+        const ev = evalHand(p.hand);
+        return { id: p.id, name: p.name, score: ev.score, won: winnerIds.includes(p.id) };
+      });
+      const losers = results.filter(r => !r.won).sort((a, b) => b.score - a.score);
+      roomState.dealerId = (losers[0] || results[0]).id;
+
+      broadcastState(true);
+      const payload = { kind: "round_end", roundId: roomState.roundId, reason, results };
+      roomCh.send({ type: "broadcast", event: "msg", payload });
+      log(`[${reason}] ` + results.map(r => `${r.name}: ${r.score}pts${r.won ? " WIN" : ""}`).join(" | "));
+      renderTable();
     }
 
     async function createPeer(peerId, isInitiator) {
       if (peers.has(peerId)) return peers.get(peerId);
       const pc = new RTCPeerConnection(rtcConfig);
       peers.set(peerId, pc);
-
-      if (localStream) {
-        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      }
-
+      if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       pc.onicecandidate = (e) => {
-        if (e.candidate) socket.emit("webrtc:signal", { targetSocketId: peerId, signal: { candidate: e.candidate } });
+        if (e.candidate && roomCh) {
+          roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: peerId, signal: { candidate: e.candidate } } });
+        }
       };
       pc.ontrack = (e) => {
-        let audio = document.getElementById(`aud_${peerId}`);
-        if (!audio) {
-          audio = document.createElement("audio");
-          audio.id = `aud_${peerId}`;
-          audio.autoplay = true;
-          document.getElementById("audioSink").appendChild(audio);
-        }
-        audio.srcObject = e.streams[0];
+        let aud = document.getElementById(`aud_${peerId}`);
+        if (!aud) { aud = document.createElement("audio"); aud.id = `aud_${peerId}`; aud.autoplay = true; document.getElementById("audioSink").appendChild(aud); }
+        aud.srcObject = e.streams[0];
       };
-
       if (isInitiator) {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        socket.emit("webrtc:signal", { targetSocketId: peerId, signal: { sdp: pc.localDescription } });
+        roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: peerId, signal: { sdp: pc.localDescription } } });
       }
       return pc;
     }
 
-    function closePeer(peerId) {
-      const pc = peers.get(peerId);
-      if (pc) { pc.close(); peers.delete(peerId); }
-      document.getElementById(`aud_${peerId}`)?.remove();
+    async function handleSignal(fromId, signal) {
+      const pc = peers.get(fromId) || await createPeer(fromId, false);
+      if (signal.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        if (signal.sdp.type === "offer") {
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: fromId, signal: { sdp: pc.localDescription } } });
+        }
+      } else if (signal.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+      }
     }
 
-    function cleanupMesh() {
-      for (const id of [...peers.keys()]) closePeer(id);
-    }
-
-    function renderRooms() {
-      const filter = document.getElementById("filterInput").value;
-      const list = roomsCache.filter(r => {
-        if (filter === "WAITING") return r.status === "WAITING";
-        if (filter === "PUBLIC") return !r.isPrivate;
-        return true;
-      });
-      document.getElementById("roomList").innerHTML = list.length ? list.map(r => `
-        <div class="room-row">
-          <div><strong>${r.isPrivate ? "🔒 " : ""}${r.name}</strong> <span style="color:var(--muted);font-size:12px">#${r.id}</span></div>
-          <div style="color:var(--muted);font-size:13px">${r.host}</div>
-          <div>${r.playerCount}/${r.maxSeats}</div>
-          <div><span class="pill ${r.status === "WAITING" ? "waiting" : "ingame"}">${r.status}</span></div>
-          <div><button class="primary" onclick="joinRoom('${r.id}')" ${r.status !== "WAITING" || r.playerCount >= r.maxSeats ? "disabled" : ""}>Join</button></div>
-        </div>
-      `).join("") : `<div class="side" style="color:var(--muted)">No active tables. Host one to start.</div>`;
+    async function leaveRoom(goLobby = true) {
+      for (const [id, pc] of peers.entries()) { pc.close(); document.getElementById(`aud_${id}`)?.remove(); }
+      peers.clear();
+      if (roomCh) { await roomCh.untrack(); await sb.removeChannel(roomCh); roomCh = null; }
+      roomState = null;
+      await lobbyCh.track({ roomId: null });
+      if (goLobby) {
+        document.getElementById("tableView").classList.add("hidden");
+        document.getElementById("browserView").classList.remove("hidden");
+      }
     }
 
     function renderTable() {
-      const r = currentRoom;
-      document.getElementById("tableTitle").textContent = `${r.name} (#${r.id})`;
-      document.getElementById("tableMeta").textContent = ` · ${r.status} · ${r.players.length}/${r.maxSeats}`;
-      const turnPlayer = r.players[r.turnIndex];
-      const myTurn = r.status === "IN_PROGRESS" && turnPlayer?.socketId === socket.id;
+      if (!roomState) return;
+      const isHost = roomState.hostId === myId;
+      const turnPlayer = roomState.players[roomState.turnIdx];
+      const myTurn = roomState.status === "IN_PROGRESS" && turnPlayer?.id === myId;
 
-      document.getElementById("playersBar").innerHTML = r.players.map((p, idx) =>
-        `<span class="pill ${idx === r.turnIndex && r.status === "IN_PROGRESS" ? "waiting" : "ingame"}">${p.username} (${p.cardCount})</span>`
+      document.getElementById("roomTitle").textContent = `${roomState.name} (#${roomState.id})`;
+      document.getElementById("roomMeta").textContent = ` · ${roomState.status} · ${roomState.players.length}/${roomState.maxSeats}`;
+      document.getElementById("startBtn").disabled = !isHost || roomState.status === "IN_PROGRESS" || roomState.players.length < 2;
+      document.getElementById("dropBtn").disabled = roomState.status !== "IN_PROGRESS";
+
+      document.getElementById("seatsBar").innerHTML = roomState.players.map((p, i) =>
+        `<span class="pill ${i === roomState.turnIdx && roomState.status === "IN_PROGRESS" ? "waiting" : "ingame"}">${escapeHtml(p.name)}${p.id === roomState.dealerId ? " [SHUFFLER]" : ""}${p.id === roomState.hostId ? " [HOST]" : ""}</span>`
       ).join("");
 
-      const me = r.players.find(p => p.socketId === socket.id);
-      const handEl = document.getElementById("handView");
-      handEl.innerHTML = (me?.hand || []).map((c, i) =>
-        `<div class="card" style="border-color:${myTurn ? "var(--accent)" : "#334155"}" onclick="${myTurn ? `discardCard(${i})` : ""}">
-          <span>${c.rank}</span><span style="align-self:flex-end">${c.suit}</span>
-        </div>`
-      ).join("");
+      const me = roomState.players.find(p => p.id === myId);
+      const hand = me?.hand || [];
+      const handEl = document.getElementById("handArea");
+      handEl.innerHTML = hand.map((c, idx) => {
+        const red = c.suit === "♥" || c.suit === "♦";
+        return `<div class="card ${red ? "red" : ""} ${myTurn ? "playable" : ""}" data-idx="${idx}"><span>${c.rank}</span><span style="align-self:flex-end">${c.suit}</span></div>`;
+      }).join("");
+
+      handEl.querySelectorAll(".card.playable").forEach(el => {
+        el.onclick = () => {
+          const idx = Number(el.dataset.idx);
+          const actionId = crypto.randomUUID().slice(0, 12);
+          if (isHost) handleDrawDiscard(myId, idx);
+          else roomCh.send({
+            type: "broadcast",
+            event: "msg",
+            payload: { kind: "action_draw", fromId: myId, discardIndex: idx, roundId: roomState.roundId, turnIdx: roomState.turnIdx, actionId }
+          });
+        };
+      });
+
+      const ev = evalHand(hand);
+      document.getElementById("turnHint").textContent =
+        `Your score: ${ev.score}${ev.isSequence ? " (SEQUENCE)" : ""} · ` +
+        (myTurn ? "Your turn: click a card to draw & discard." : `Waiting on ${turnPlayer?.name || "host"}...`);
     }
 
-    window.joinRoom = (roomId) => socket.emit("room:join", { roomId });
-    window.discardCard = (discardIndex) => socket.emit("turn:draw_discard", { discardIndex });
-
-    document.getElementById("loginBtn").onclick = () => auth("login");
-    document.getElementById("signupBtn").onclick = () => auth("signup");
-    document.getElementById("refreshBtn").onclick = () => socket?.emit("lobby:refresh");
-    document.getElementById("filterInput").onchange = renderRooms;
-    document.getElementById("joinCodeBtn").onclick = () => joinRoom(document.getElementById("codeInput").value);
-    document.getElementById("createRoomBtn").onclick = () => socket?.emit("room:create", {
-      name: document.getElementById("roomNameInput").value,
-      maxSeats: Number(document.getElementById("maxSeatsInput").value),
-      isPrivate: document.getElementById("privateInput").checked
-    });
-    document.getElementById("startBtn").onclick = () => socket?.emit("room:start");
-    document.getElementById("dropBtn").onclick = () => socket?.emit("turn:drop");
-    document.getElementById("leaveBtn").onclick = () => {
-      cleanupMesh();
-      socket?.emit("room:leave");
-      currentRoom = null;
-      document.getElementById("tableView").classList.add("hidden");
-      document.getElementById("browserView").classList.remove("hidden");
+    document.getElementById("filterInput").onchange = renderLobby;
+    document.getElementById("joinCodeBtn").onclick = () => enterRoom(document.getElementById("codeInput").value);
+    document.getElementById("hostBtn").onclick = () => {
+      const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 5) || "TRIO1";
+      enterRoom(code, {
+        host: true,
+        name: document.getElementById("roomNameInput").value.trim() || undefined,
+        maxSeats: Number(document.getElementById("maxSeatsInput").value),
+        isPrivate: document.getElementById("privateInput").checked
+      });
     };
+    document.getElementById("startBtn").onclick = dealRound;
+    document.getElementById("dropBtn").onclick = () => {
+      const actionId = crypto.randomUUID().slice(0, 12);
+      if (roomState.hostId === myId) handleDrop(myId);
+      else roomCh.send({
+        type: "broadcast",
+        event: "msg",
+        payload: { kind: "action_drop", fromId: myId, roundId: roomState.roundId, actionId }
+      });
+    };
+    document.getElementById("leaveBtn").onclick = () => leaveRoom(true);
     document.getElementById("micBtn").onclick = async () => {
       if (!micOn) {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -285,9 +663,6 @@
         document.getElementById("micBtn").textContent = "Mic: OFF";
       }
     };
-
-    connectSocket();
-    loadLeaderboard();
   </script>
 </body>
 </html>
