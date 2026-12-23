@@ -47,4 +47,4 @@ jobs:
         with:
           path: client
       - id: deployment
-        uses: actions/actions/deploy-pages@v4
+        uses: actions/deploy-pages@v4
