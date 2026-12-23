@@ -70,7 +70,7 @@
   <div id="showdown" class="modal"><div class="panel modal-card"><div class="modal-inner"><h2 id="showdownTitle">Round complete</h2><div id="showdownBody" class="showdown"></div><button id="closeShowdown" class="primary" style="margin-top:18px">Continue</button></div></div></div>
   <div id="shopModal" class="modal"><div class="panel modal-card"><div class="modal-inner"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2 style="margin:0">Style shop</h2><small style="color:var(--muted)">Earn shards by completing rounds</small></div><button id="closeShop">Close</button></div><div id="shopGrid" class="shop-grid" style="margin-top:16px"></div></div></div></div>
   <div id="profileModal" class="modal profile-modal"><div class="modal-card osu-profile"><div class="osu-profile-head"><div class="osu-avatar" id="osuAvatar">P</div><div><div class="osu-name" id="osuName">Player</div><div class="osu-sub" id="osuSub">TRIO profile · ranked</div></div><div class="osu-ranks"><div class="osu-rank"><span id="osuGlobalRank">#—</span><small>Global rank</small></div><div class="osu-rank"><span id="osuCountryRank">#—</span><small>Region rank</small></div></div></div><div class="osu-stats"><div class="osu-stat"><strong id="osuElo">1200</strong><span>Ranked Elo</span></div><div class="osu-stat"><strong id="osuWins">0</strong><span>Wins</span></div><div class="osu-stat"><strong id="osuGames">0</strong><span>Games</span></div><div class="osu-stat"><strong id="osuAccuracy">—</strong><span>Win accuracy</span></div><div class="osu-stat"><strong id="osuShards">75</strong><span>Shards</span></div></div><div class="osu-grades"><div class="grade s">S</div><div class="grade a">A</div><div class="grade b">B</div><div class="grade c">C</div><div class="grade d">D</div><button id="closeProfile" style="margin-left:auto">Close</button></div><div class="osu-progress"><div id="osuProgress"></div></div></div></div>
-  <div id="authModal" class="modal open auth-modal"><div class="panel modal-card"><div class="modal-inner"><h2 style="margin-top:0">Player login</h2><p style="color:var(--muted);margin-top:0">Email and password are required for ranked profiles.</p><div class="auth-tabs"><button id="loginTab" class="primary">Log in</button><button id="signupTab">Sign up</button></div><form id="authForm" class="auth-form"><input id="authEmail" type="email" autocomplete="email" placeholder="Gmail / email" required /><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Password" required /><input id="authCallsign" maxlength="18" placeholder="Callsign (sign up)" /><button id="authSubmit" class="primary" type="submit">Log in</button><small id="authMessage">Passwords are securely hashed. This app never stores plaintext passwords.</small></form></div></div></div>
+  <div id="authModal" class="modal open auth-modal"><div class="panel modal-card"><div class="modal-inner"><h2 style="margin-top:0">Player login</h2><p style="color:var(--muted);margin-top:0">Email and password are required for ranked profiles.</p><div class="auth-tabs"><button id="loginTab" class="primary">Log in</button><button id="signupTab">Sign up</button></div><form id="authForm" class="auth-form"><input id="authEmail" type="email" autocomplete="email" placeholder="Gmail / email" required /><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Password" required /><input id="authCallsign" maxlength="18" placeholder="Callsign (sign up)" /><button id="authSubmit" class="primary" type="submit">Log in</button><small id="authMessage">Passwords are securely hashed by Supabase Auth. This app never stores plaintext passwords.</small><button id="unrankedSoloBtn" type="button">Continue to unranked solo</button></form></div></div></div>
   <div id="toast" class="toast"></div>
   <aside id="healthDrawer" class="panel" style="position:fixed;right:16px;top:78px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 94px);overflow:auto;padding:16px;z-index:45;display:none"><div style="display:flex;justify-content:space-between"><strong>Supabase Health</strong><button id="healthClose">Close</button></div><pre id="healthOutput" style="white-space:pre-wrap;color:var(--muted);font-size:12px"></pre><button id="verifyDbBtn" class="primary" style="width:100%">Verify DB Write</button></aside>
   <script src="./config.js" onerror="window.TRIO_CONFIG={}"></script>
@@ -79,7 +79,7 @@
     const els=id=>document.getElementById(id); const storage={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
     let sb=null, lobby=null, room=null, roomChannel=null, mode="local", selfId=storage.get("trio-id",crypto.randomUUID()), localStream=null, peers=new Map();
     storage.set("trio-id",selfId); const name=()=>storage.get("trio-name","Guest-"+selfId.slice(0,4));
-    const profile={id:selfId,name:name(),elo:storage.get("trio-elo",1200),wins:storage.get("trio-wins",0),games:storage.get("trio-games",0),shards:storage.get("trio-shards",75),owned:storage.get("trio-owned",["name-default"]),equipped:storage.get("trio-equipped",{name:"name-default",badge:"",back:""})};
+    const profile={id:selfId,name:"Guest",elo:1200,wins:0,games:0,shards:75,owned:["name-default"],equipped:{name:"name-default",badge:"",back:""}};
     let authMode="login", livekitRoom=null;
     const cosmetics=[
       {id:"name-cyan",type:"name",name:"Laser Cyan",cost:120,preview:"Laser Cyan",style:"name-cyan"},
@@ -105,8 +105,16 @@
       els("shopGrid").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.buy));
       els("shopGrid").querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>equipCosmetic(b.dataset.equip));
     }
-    function buyCosmetic(id){const item=cosmetics.find(x=>x.id===id);if(!item||profile.owned.includes(id)||profile.shards<item.cost)return;profile.shards-=item.cost;profile.owned.push(id);storage.set("trio-shards",profile.shards);storage.set("trio-owned",profile.owned);updateWallet();renderShop();toast(`${item.name} unlocked`)}
-    function equipCosmetic(id){const item=cosmetics.find(x=>x.id===id);if(!item||!profile.owned.includes(id))return;profile.equipped[item.type]=id;storage.set("trio-equipped",profile.equipped);renderShop();render();renderLeaderboard();toast(`${item.name} equipped`)}
+    async function buyCosmetic(id){
+      const item=cosmetics.find(x=>x.id===id);if(!item||profile.owned.includes(id)||profile.shards<item.cost)return;
+      if(sb){const {data,error}=await sb.rpc("purchase_cosmetic",{p_item:id});if(error){els("authMessage").textContent=`Purchase failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;return}applyProfileRow(data);toast(`${item.name} unlocked`);return}
+      profile.shards-=item.cost;profile.owned.push(id);updateWallet();renderShop();toast(`${item.name} unlocked (unranked local preview)`);
+    }
+    async function equipCosmetic(id){
+      const item=cosmetics.find(x=>x.id===id);if(!item||!profile.owned.includes(id))return;
+      if(sb){const {data,error}=await sb.rpc("equip_cosmetic",{p_item:id});if(error){els("authMessage").textContent=`Equip failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;return}applyProfileRow(data);toast(`${item.name} equipped`);return}
+      profile.equipped[item.type]=id;renderShop();render();renderLeaderboard();toast(`${item.name} equipped (unranked preview)`);
+    }
     const params=new URLSearchParams(location.search); if(params.get("room")) els("joinCode").value=params.get("room").toUpperCase();
 
     function mulberry32(seed){let h=2166136261>>>0;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}let a=h>>>0;return()=>{a|=0;a=a+0x6d2b79f5|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
@@ -129,7 +137,12 @@
     const localRooms=new Map();
 
     async function initSupabase(){
-      if(!cfg.url||!cfg.anonKey){els("connection").textContent="Supabase not configured · solo fallback";els("connection").className="connection";return}
+      if(!cfg.url||!cfg.anonKey){
+        els("connection").textContent="Supabase not configured · unranked fallback";
+        els("connection").className="connection";
+        els("authMessage").textContent="Ranked login unavailable. Add public SUPABASE_URL and publishable key through deployment config.";
+        mode="local";return;
+      }
       try{
         const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
         sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
@@ -144,13 +157,24 @@
     }
     function applyAuthenticatedUser(user){
       profile.email=user.email||storage.get("trio-email","");
-      if(profile.email)storage.set("trio-email",profile.email);
       els("authModal").classList.remove("open");
       els("profileUser").innerHTML=`<div class="avatar">${escapeHtml((profile.name||"P")[0]).toUpperCase()}</div><span>${styledName(profile.name)}</span>`;
-      if(sb)sb.from("trio_profiles").select("callsign,elo,wins,games_played,shards,accuracy,best_combo,play_time_seconds").eq("id",user.id).maybeSingle().then(({data,error})=>{
+      if(sb)sb.from("trio_profiles").select("callsign,elo,wins,games_played,shards,owned_cosmetics,equipped_name,equipped_badge,equipped_back,accuracy,best_combo,play_time_seconds").eq("id",user.id).maybeSingle().then(({data,error})=>{
         if(error){els("authMessage").textContent=`Profile read failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;return}
-        if(data){profile.name=data.callsign||profile.name;profile.elo=data.elo;profile.wins=data.wins;profile.games=data.games_played;profile.shards=data.shards;updateWallet();renderLeaderboard()}
+        if(data){applyProfileRow(data)}
       });
+    }
+    function applyProfileRow(data){
+      if(!data)return;
+      profile.name=data.callsign||profile.name;
+      profile.elo=data.elo??profile.elo;
+      profile.wins=data.wins??profile.wins;
+      profile.games=data.games_played??profile.games;
+      profile.shards=data.shards??profile.shards;
+      if(data.owned_cosmetics)profile.owned=data.owned_cosmetics;
+      profile.equipped={name:data.equipped_name||"name-default",badge:data.equipped_badge||"",back:data.equipped_back||""};
+      updateWallet();renderShop();renderLeaderboard();
+      els("profileUser").innerHTML=`<div class="avatar">${escapeHtml((profile.name||"P")[0]).toUpperCase()}</div><span>${styledName(profile.name)}</span>`;
     }
     function renderSupabaseRooms(){
       if(!lobby)return;
@@ -241,7 +265,9 @@
       roomState.status="WAITING";const results=roomState.players.map(p=>({id:p.id,name:p.name,cards:p.hand,ev:evaluate(p.hand),won:winnerIds.includes(p.id)}));
       const losers=[...results].sort((a,b)=>b.ev.score-a.ev.score);roomState.dealerId=(losers[0]||results[0])?.id;
       if(reason!=="INSTANT_SEQUENCE"&&reason!=="AUTO_WIN_DROP"||winnerIds.length){showShowdown(results,reason,roomState.dealerId)}
-      els("tableMeta").textContent=`#${roomState.code} · WAITING`;log(`${reason}: ${results.map(r=>`${r.name} ${r.ev.score}`).join(" · ")}`);const won=winnerIds.includes(selfId);if(won){profile.wins++;storage.set("trio-wins",profile.wins)}profile.games++;storage.set("trio-games",profile.games);profile.shards+=won?30:10;storage.set("trio-shards",profile.shards);updateWallet();toast(won?"Round win +30 shards":"Round complete +10 shards");sfx(won?"win":"tap");renderLeaderboard();render();
+      els("tableMeta").textContent=`#${roomState.code} · WAITING`;log(`${reason}: ${results.map(r=>`${r.name} ${r.ev.score}`).join(" · ")}`);const won=winnerIds.includes(selfId);
+      if(!sb){if(won)profile.wins++;profile.games++;profile.shards+=won?30:10;updateWallet();toast(won?"Unranked round win +30 preview shards":"Unranked round complete +10 preview shards")}
+      sfx(won?"win":"tap");renderLeaderboard();render();
       commitRankedRound(winnerIds,results);
     }
     async function commitRankedRound(winnerIds,results){
@@ -431,16 +457,12 @@
         if(authMode==="signup"&&!result.data.session){els("authMessage").textContent="Account created. Confirmation may be required unless disabled in Supabase.";return}
         applyAuthenticatedUser(result.data.session?.user||result.data.user);return;
       }
-      const accounts=storage.get("trio-local-accounts",{}),hash=await hashPassword(password);
-      if(authMode==="signup"){
-        if(accounts[email]){els("authMessage").textContent="Account already exists.";return}
-        accounts[email]={passwordHash:hash,callsign:callsign||"Guest"};storage.set("trio-local-accounts",accounts);
-      }else if(!accounts[email]||accounts[email].passwordHash!==hash){els("authMessage").textContent="Invalid email or password.";return}
-      profile.name=accounts[email]?.callsign||callsign||profile.name;storage.set("trio-name",profile.name);storage.set("trio-email",email);applyAuthenticatedUser({email});
+      els("authMessage").textContent="Ranked login is unavailable: public Supabase URL/publishable key is not configured.";
     }
     els("loginTab").onclick=()=>{authMode="login";els("loginTab").className="primary";els("signupTab").className="";els("authSubmit").textContent="Log in";els("authCallsign").style.display="none"};
     els("signupTab").onclick=()=>{authMode="signup";els("signupTab").className="primary";els("loginTab").className="";els("authSubmit").textContent="Create account";els("authCallsign").style.display="block"};
     els("authForm").onsubmit=submitAuth;els("authCallsign").style.display="none";
+    els("unrankedSoloBtn").onclick=()=>{els("authModal").classList.remove("open");profile.name="Unranked Guest";profile.email="";toast("Unranked solo mode")};
 
     async function healthSnapshot(){
       const {data:{session}}=sb?(await sb.auth.getSession()).data:{session:null};
