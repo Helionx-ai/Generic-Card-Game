@@ -1,668 +1,472 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRIO // Dropship Browser</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#050507" />
+  <title>TRIO</title>
+  <link rel="preconnect" href="https://esm.sh" />
   <style>
-    :root {
-      --bg:#06070a; --panel:#0f131b; --panel2:#151b26; --line:#242c3d;
-      --text:#eef2ff; --muted:#8e9ab2; --accent:#38bdf8; --ok:#22c55e;
-      --warn:#f59e0b; --bad:#ef4444;
-    }
-    * { box-sizing:border-box; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 55%); color:var(--text); min-height:100vh; }
-    .topbar { display:flex; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:rgba(15,19,27,.9); backdrop-filter:blur(10px); flex-wrap:wrap; }
-    .brand { font-weight:900; letter-spacing:.1em; color:var(--accent); margin-right:auto; }
-    input, select, button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:14px; }
-    button { cursor:pointer; font-weight:700; }
-    button:disabled { opacity:.45; cursor:not-allowed; }
-    button.primary { background:var(--accent); color:#041018; border-color:transparent; }
-    button.danger { background:rgba(239,68,68,.16); border-color:var(--bad); color:#fca5a5; }
-    .wrap { max-width:1120px; margin:0 auto; padding:16px; }
-    .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
-    .rooms { display:flex; flex-direction:column; gap:8px; }
-    .room-row { display:grid; grid-template-columns:1.6fr 1fr 90px 115px 92px; gap:10px; align-items:center; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
-    @media (max-width:780px){ .room-row{ grid-template-columns:1fr auto; } }
-    .pill { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:800; display:inline-block; }
-    .waiting { background:rgba(34,197,94,.16); color:#86efac; }
-    .ingame { background:rgba(245,158,11,.16); color:#fcd34d; }
-    .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
-    .hand { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
-    .card { width:88px; height:128px; border-radius:10px; background:var(--panel2); border:1px solid #334155; padding:8px; display:flex; flex-direction:column; justify-content:space-between; font-weight:900; user-select:none; }
-    .card.playable { border-color:var(--accent); cursor:pointer; }
-    .card.red { color:#fb7185; }
-    .hidden { display:none !important; }
-    .grid-table { display:grid; grid-template-columns:1fr 290px; gap:14px; }
-    @media (max-width:860px){ .grid-table{ grid-template-columns:1fr; } }
-    .feed { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); max-height:320px; overflow:auto; }
+    :root{color-scheme:dark;--bg:#050507;--panel:rgba(20,21,28,.72);--line:rgba(255,255,255,.1);--text:#f7f7fb;--muted:#9295a5;--cyan:#61dafb;--pink:#ff62c0;--gold:#ffc857;--red:#ff4d6d;--green:#56d6a5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#050507;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:-30%;background:radial-gradient(circle at 20% 15%,rgba(97,218,251,.08),transparent 24%),radial-gradient(circle at 82% 70%,rgba(255,98,192,.07),transparent 27%);pointer-events:none}
+    button,input,select{font:inherit}button{border:1px solid var(--line);background:rgba(255,255,255,.055);color:var(--text);border-radius:10px;padding:.72rem 1rem;font-weight:750;cursor:pointer}
+    button:hover:not(:disabled){background:rgba(255,255,255,.1)}button:disabled{opacity:.38;cursor:not-allowed}.primary{background:var(--text);color:#09090b;border-color:var(--text)}.danger{color:#ff879d;border-color:rgba(255,77,109,.35)}
+    input,select{background:rgba(255,255,255,.055);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.68rem .8rem}input::placeholder{color:#686a78}
+    .topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 3vw;background:rgba(5,5,7,.82);backdrop-filter:blur(18px);position:sticky;top:0;z-index:20}
+    .logo{font-size:20px;font-weight:950;letter-spacing:.38em}.logo i{color:var(--pink);font-style:normal}.connection{margin-left:auto;color:var(--muted);font-size:12px}.connection.on{color:var(--green)}
+    .shell{max-width:1180px;margin:auto;padding:28px 20px}.browser-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}.browser-head h1{font-size:34px;margin:0}.browser-head p{color:var(--muted);margin:5px 0 0}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{width:120px}.toolbar input.wide{width:180px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(18px);box-shadow:0 18px 55px rgba(0,0,0,.32)}
+    .room-list{display:flex;flex-direction:column;gap:8px}.room{display:grid;grid-template-columns:minmax(160px,1.6fr) 1fr 65px 100px 82px;gap:10px;align-items:center;padding:13px 15px}.room small{color:var(--muted)}.badge{font-size:10px;font-weight:900;letter-spacing:.12em;border-radius:99px;padding:5px 8px;text-align:center}.waiting{background:rgba(86,214,165,.13);color:#86e7c5}.progress{background:rgba(255,200,87,.13);color:#ffd978}.private{color:var(--muted)}
+    .leaderboard{padding:15px}.leaderboard h3{margin:0 0 12px;font-size:13px;letter-spacing:.16em}.rank{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}.rank span:last-child{color:var(--gold)}
+    #tableView{display:none}.table-layout{display:grid;grid-template-columns:1fr 250px;gap:18px}.table-main{min-height:520px;padding:22px}.table-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.table-head h2{margin:0}.table-actions{display:flex;gap:7px;flex-wrap:wrap}.seats{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.seat{padding:8px 11px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:12px}.seat.turn{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(97,218,251,.12)}.seat.host:after{content:"  HOST";color:var(--pink);font-size:9px}
+    .hand-zone{min-height:235px;display:flex;align-items:center;justify-content:center}.hand{display:flex;gap:13px;flex-wrap:wrap;justify-content:center}.card{position:relative;width:104px;height:150px;border-radius:13px;padding:11px;background:linear-gradient(145deg,#191a24,#0d0e14);border:1px solid rgba(255,255,255,.16);box-shadow:0 16px 28px rgba(0,0,0,.48);overflow:hidden;cursor:default;transition:.18s transform,.18s box-shadow}.card.red{color:#ff5f7d}.card.black{color:#9fe8ff}.card.playable{cursor:pointer}.card.playable:hover{transform:translateY(-10px);box-shadow:0 20px 35px rgba(97,218,251,.16)}.card .rank{font-size:27px;font-weight:950}.card .suit{position:absolute;font-size:45px;right:9px;bottom:7px;text-shadow:0 0 16px currentColor}.card.canceled:after{content:"";position:absolute;left:8px;right:8px;top:50%;height:3px;background:#ff4d6d;transform:rotate(-12deg);box-shadow:0 0 9px #ff4d6d}.card.sequence{border-color:var(--gold);box-shadow:0 0 24px rgba(255,200,87,.22)}
+    .hint{text-align:center;color:var(--muted);min-height:20px}.taunts{display:flex;justify-content:center;gap:7px;margin:15px}.taunts button{font-size:12px;padding:.5rem .65px}.side-panel{padding:15px}.log{height:330px;overflow:auto;font-size:12px;color:var(--muted)}.log div{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}.voice{display:flex;gap:7px;margin-top:12px}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.76);display:none;align-items:center;justify-content:center;z-index:40}.modal.open{display:flex}.modal-card{width:min(760px,92vw);max-height:82vh;overflow:auto}.modal-inner{padding:22px}.showdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.show-player{border-top:1px solid var(--line);padding-top:10px}.show-cards{display:flex;gap:4px}.mini-card{width:38px;height:54px;border:1px solid var(--line);border-radius:6px;background:#15161d;display:grid;place-items:center;font-weight:900;font-size:11px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);padding:10px 14px;background:#ededf4;color:#08080a;border-radius:99px;font-weight:800;opacity:0;transition:.25s;z-index:50}.toast.show{opacity:1;transform:translate(-50%,0)}
+    .auth-modal .modal-card{width:min(430px,92vw)}.auth-tabs{display:flex;gap:7px;margin-bottom:14px}.auth-tabs button{flex:1}.auth-form{display:grid;gap:10px}.auth-form input{width:100%}.auth-form small{color:var(--muted);line-height:1.35}.profile-user{display:flex;align-items:center;gap:8px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#61dafb,#ff62c0);font-weight:950}.auth-required{filter:blur(10px);pointer-events:none;user-select:none}
+    .hand-zone{position:relative;overflow:hidden}.table3d-wrap{position:absolute;inset:0}.table3d-wrap canvas{width:100%!important;height:100%!important}.hand-zone .hand{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5}.hand-zone .hand .card{width:82px;height:118px}
+    .profile-modal .modal-card{width:min(980px,96vw)}.osu-profile{background:linear-gradient(180deg,rgba(255,98,192,.16),rgba(10,11,18,.96) 42%),radial-gradient(circle at 15% 0%,rgba(97,218,251,.22),transparent 30%);overflow:hidden}.osu-profile-head{display:grid;grid-template-columns:92px 1fr auto;gap:16px;align-items:center;padding:22px}.osu-avatar{width:92px;height:92px;border-radius:18px;background:linear-gradient(135deg,#61dafb,#ff62c0);display:grid;place-items:center;font-size:38px;font-weight:950}.osu-name{font-size:28px;font-weight:950}.osu-sub{color:var(--muted);font-size:12px}.osu-ranks{display:grid;grid-template-columns:repeat(2,auto);gap:8px;text-align:right}.osu-rank{font-size:24px;font-weight:950}.osu-rank small{display:block;color:var(--muted);font-size:10px}.osu-stats{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.osu-stat{padding:14px;border-right:1px solid var(--line)}.osu-stat:last-child{border-right:none}.osu-stat strong{display:block;font-size:20px}.osu-stat span{color:var(--muted);font-size:11px}.osu-grades{display:flex;gap:8px;align-items:end;padding:16px 22px}.grade{min-width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-weight:950}.grade.s{background:#ff62c0}.grade.a{background:#56d6a5}.grade.b{background:#61dafb}.grade.c{background:#8d91ff}.grade.d{background:#9295a5}.osu-progress{height:7px;background:rgba(255,255,255,.08);border-radius:99px;margin:0 22px 18px}.osu-progress div{height:100%;width:43%;border-radius:99px;background:linear-gradient(90deg,#61dafb,#ff62c0)}
+    #tableView{height:100vh}#tableView.shell{max-width:none;width:100%;padding:12px 18px 18px}.table-layout{height:calc(100vh - 98px);grid-template-columns:minmax(0,1fr) 280px}.table-main{height:100%;min-height:0!important;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(31,69,71,.25),rgba(8,9,14,.96) 68%);border-radius:18px}.hand-zone{height:calc(100% - 150px);min-height:380px}.table3d-wrap{inset:-20px 0 0}.side-panel{height:100%;overflow:hidden}.log{height:calc(100% - 90px)}
+    .table-head{position:relative;z-index:6}.table-actions button{min-height:40px}.seats{position:absolute;top:82px;left:22px;z-index:6}.taunts{position:absolute;bottom:18px;left:18px;z-index:7;margin:0}.hint{position:absolute;bottom:20px;right:22px;z-index:7}
+    @media(max-width:850px){.layout,.table-layout{grid-template-columns:1fr}.leaderboard{display:none}.room{grid-template-columns:1.5fr 70px 82px}.room>:nth-child(2),.room>:nth-child(3){display:none}.table-main{min-height:430px}.card{width:88px;height:128px}}
+    .wallet{display:flex;align-items:center;gap:8px;margin-left:auto}.wallet strong{color:#ffd978}.topbar .connection{margin-left:0}.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.shop-item{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.035)}.shop-preview{height:54px;border-radius:9px;display:grid;place-items:center;font-weight:900;margin-bottom:9px}.shop-item button{width:100%;padding:.48rem}.owned{color:var(--green);font-size:11px}.cosmetic-name{font-weight:900}.gradient-candy{background:linear-gradient(135deg,#ff5fc9,#7a5cff,#61dafb)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}.gradient-sun{background:linear-gradient(135deg,#fff06a,#ff8a38,#ff4d6d)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}.gradient-mint{background:linear-gradient(135deg,#65ffc7,#36a9ff)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}.name-cyan{color:#61dafb!important}.name-pink{color:#ff62c0!important}.name-gold{color:#ffc857!important}.badge-chip{font-size:9px;padding:3px 5px;border:1px solid currentColor;border-radius:99px;margin-left:5px}.card-back-neon.card{background:linear-gradient(135deg,#16182b,#4025a8)!important}.card-back-neon.card:before{content:"TRIO";position:absolute;inset:8px;border:2px solid rgba(97,218,251,.5);border-radius:8px;display:grid;place-items:center;font-size:10px;letter-spacing:.2em;opacity:.35}.card-back-sunset.card{background:linear-gradient(135deg,#ff4d6d,#ffb347,#6d49ff)!important}
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">TRIO // SUPABASE</div>
-    <input id="nameInput" placeholder="Callsign" maxlength="18" style="width:150px" />
-    <span id="lobbyStatus" style="font-size:12px;color:var(--muted)">Connecting...</span>
-  </div>
-
-  <div id="browserView" class="wrap">
-    <div class="toolbar">
-      <input id="codeInput" placeholder="CODE" maxlength="6" style="width:110px;text-transform:uppercase" />
-      <button id="joinCodeBtn" class="primary">Join Code</button>
-      <input id="roomNameInput" placeholder="Table Name" maxlength="26" style="width:170px" />
-      <select id="maxSeatsInput">
-        <option value="3">3 Seats</option>
-        <option value="4">4 Seats</option>
-        <option value="5">5 Seats</option>
-        <option value="6" selected>6 Seats</option>
-      </select>
-      <label style="display:flex;align-items:center;gap:5px;font-size:13px">
-        <input type="checkbox" id="privateInput" /> Private
-      </label>
-      <button id="hostBtn" class="primary">Host Room</button>
-      <select id="filterInput">
-        <option value="ALL">All Rooms</option>
-        <option value="WAITING">Waiting Only</option>
-        <option value="PUBLIC">Public Only</option>
-      </select>
-    </div>
-    <div id="roomList" class="rooms"></div>
-  </div>
-
-  <div id="tableView" class="wrap hidden">
-    <div class="grid-table">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div>
-            <strong id="roomTitle">ROOM</strong>
-            <span id="roomMeta" style="color:var(--muted);font-size:13px"></span>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button id="startBtn" class="primary">Deal Round</button>
-            <button id="micBtn">Mic: OFF</button>
-            <button id="dropBtn" class="danger">Drop Early</button>
-            <button id="leaveBtn">Leave</button>
-          </div>
+  <header class="topbar"><div class="logo">TR<i>I</i>O</div><span id="connection" class="connection">Local mode</span><div class="profile-user" id="profileUser"></div><div class="wallet"><span>SHARDS</span><strong id="shardBalance">0</strong><button id="profileBtn">Profile</button><button id="shopBtn">Customize</button><button id="healthBtn">Health</button></div></header>
+  <main id="browserView" class="shell">
+    <div class="browser-head"><div><h1>Room browser</h1><p>Enter a table. Stay sharp.</p></div></div>
+    <div class="layout">
+      <section>
+        <div class="toolbar panel" style="padding:10px">
+          <input id="joinCode" placeholder="ROOM CODE" maxlength="6" />
+          <button id="joinBtn" class="primary">Join</button>
+          <input id="roomSearch" placeholder="Search rooms" />
+          <select id="roomFilter"><option value="ALL">All</option><option value="PUBLIC">Public</option><option value="PRIVATE">Private</option><option value="WAITING">Waiting</option></select>
+          <input id="roomName" class="wide" placeholder="Table name" />
+          <select id="seatCount"><option>3</option><option>4</option><option selected>6</option></select>
+          <select id="privacy"><option value="public">Public</option><option value="private">Private</option></select>
+          <button id="hostBtn" class="primary">Host room</button>
+          <button id="soloBtn">Solo / Bots</button>
         </div>
-
-        <div id="seatsBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
-        <div id="handArea" class="hand"></div>
-        <div id="turnHint" style="font-size:13px;color:var(--muted)"></div>
-      </div>
-
-      <div class="panel">
-        <div style="font-weight:800;margin-bottom:8px">Table Log & Voice Mesh</div>
-        <div id="feed" class="feed"></div>
-        <div id="audioSink"></div>
-      </div>
+        <div id="roomList" class="room-list"></div>
+      </section>
+      <aside class="panel leaderboard"><h3>RANKED LEADERBOARD</h3><div id="leaderboard"></div></aside>
     </div>
-  </div>
-
+  </main>
+  <main id="tableView" class="shell">
+    <div class="table-layout">
+      <section class="panel table-main">
+        <div class="table-head"><div><h2 id="tableTitle">Table</h2><small id="tableMeta" style="color:var(--muted)"></small></div><div class="table-actions"><button id="dealBtn" class="primary">Deal</button><button id="dropBtn" class="danger">Drop early</button><button id="voiceBtn">Voice off</button><button id="leaveBtn">Leave</button></div></div>
+        <div id="seats" class="seats"></div>
+        <div class="hand-zone"><div id="table3d" class="table3d-wrap"></div><div id="hand" class="hand"></div></div>
+        <div id="hint" class="hint">Waiting for host</div>
+        <div class="taunts"><button data-taunt="Nice hand.">Nice hand.</button><button data-taunt="Too slow.">Too slow.</button><button data-taunt="Bluff.">Bluff.</button><button data-taunt="GG">GG</button></div>
+      </section>
+      <aside class="panel side-panel"><h3 style="margin:0 0 8px;font-size:13px;letter-spacing:.15em">TABLE LOG</h3><div id="log" class="log"></div><div class="voice"><button id="muteBtn">Mute</button><button id="deafenBtn">Deafen</button><button id="pttBtn">Hold PTT</button></div><div><span id="peerCount" style="color:var(--muted);font-size:12px">0 voice peers</span></div><div id="audio"></div></aside>
+    </div>
+  </main>
+  <div id="showdown" class="modal"><div class="panel modal-card"><div class="modal-inner"><h2 id="showdownTitle">Round complete</h2><div id="showdownBody" class="showdown"></div><button id="closeShowdown" class="primary" style="margin-top:18px">Continue</button></div></div></div>
+  <div id="shopModal" class="modal"><div class="panel modal-card"><div class="modal-inner"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2 style="margin:0">Style shop</h2><small style="color:var(--muted)">Earn shards by completing rounds</small></div><button id="closeShop">Close</button></div><div id="shopGrid" class="shop-grid" style="margin-top:16px"></div></div></div></div>
+  <div id="profileModal" class="modal profile-modal"><div class="modal-card osu-profile"><div class="osu-profile-head"><div class="osu-avatar" id="osuAvatar">P</div><div><div class="osu-name" id="osuName">Player</div><div class="osu-sub" id="osuSub">TRIO profile · ranked</div></div><div class="osu-ranks"><div class="osu-rank"><span id="osuGlobalRank">#—</span><small>Global rank</small></div><div class="osu-rank"><span id="osuCountryRank">#—</span><small>Region rank</small></div></div></div><div class="osu-stats"><div class="osu-stat"><strong id="osuElo">1200</strong><span>Ranked Elo</span></div><div class="osu-stat"><strong id="osuWins">0</strong><span>Wins</span></div><div class="osu-stat"><strong id="osuGames">0</strong><span>Games</span></div><div class="osu-stat"><strong id="osuAccuracy">—</strong><span>Win accuracy</span></div><div class="osu-stat"><strong id="osuShards">75</strong><span>Shards</span></div></div><div class="osu-grades"><div class="grade s">S</div><div class="grade a">A</div><div class="grade b">B</div><div class="grade c">C</div><div class="grade d">D</div><button id="closeProfile" style="margin-left:auto">Close</button></div><div class="osu-progress"><div id="osuProgress"></div></div></div></div>
+  <div id="authModal" class="modal open auth-modal"><div class="panel modal-card"><div class="modal-inner"><h2 style="margin-top:0">Player login</h2><p style="color:var(--muted);margin-top:0">Email and password are required for ranked profiles.</p><div class="auth-tabs"><button id="loginTab" class="primary">Log in</button><button id="signupTab">Sign up</button></div><form id="authForm" class="auth-form"><input id="authEmail" type="email" autocomplete="email" placeholder="Gmail / email" required /><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Password" required /><input id="authCallsign" maxlength="18" placeholder="Callsign (sign up)" /><button id="authSubmit" class="primary" type="submit">Log in</button><small id="authMessage">Passwords are securely hashed. This app never stores plaintext passwords.</small></form></div></div></div>
+  <div id="toast" class="toast"></div>
+  <aside id="healthDrawer" class="panel" style="position:fixed;right:16px;top:78px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 94px);overflow:auto;padding:16px;z-index:45;display:none"><div style="display:flex;justify-content:space-between"><strong>Supabase Health</strong><button id="healthClose">Close</button></div><pre id="healthOutput" style="white-space:pre-wrap;color:var(--muted);font-size:12px"></pre><button id="verifyDbBtn" class="primary" style="width:100%">Verify DB Write</button></aside>
+  <script src="./config.js" onerror="window.TRIO_CONFIG={}"></script>
   <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-    const SUPABASE_URL = "https://whtnkhvdzugtsbjrrjdy.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_t67eTuz0_EoCB-iS5Te6mw_ziAIFdS3";
-    const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    const myId = crypto.randomUUID().slice(0, 8);
-    const savedName = localStorage.getItem("trio_name") || `Player_${myId.slice(0, 4)}`;
-    const nameInput = document.getElementById("nameInput");
-    nameInput.value = savedName;
-    nameInput.onchange = () => localStorage.setItem("trio_name", nameInput.value.trim() || savedName);
-
-    const SUITS = ["♠", "♥", "♦", "♣"];
-    const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K", "A"];
-
-    // --- Deterministic PRNG & Seeded Deck ---
-    function mulberry32(seedStr) {
-      let h = 2166136261 >>> 0;
-      for (let i = 0; i < seedStr.length; i++) {
-        h ^= seedStr.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      let a = h >>> 0;
-      return function () {
-        a |= 0;
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+    const cfg=window.TRIO_CONFIG||{}; const SUITS=[["♠","black"],["♥","red"],["♦","red"],["♣","black"]]; const RANKS=[2,3,4,5,6,7,8,9,10,"J","Q","K","A"];
+    const els=id=>document.getElementById(id); const storage={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+    let sb=null, lobby=null, room=null, roomChannel=null, mode="local", selfId=storage.get("trio-id",crypto.randomUUID()), localStream=null, peers=new Map();
+    storage.set("trio-id",selfId); const name=()=>storage.get("trio-name","Guest-"+selfId.slice(0,4));
+    const profile={id:selfId,name:name(),elo:storage.get("trio-elo",1200),wins:storage.get("trio-wins",0),games:storage.get("trio-games",0),shards:storage.get("trio-shards",75),owned:storage.get("trio-owned",["name-default"]),equipped:storage.get("trio-equipped",{name:"name-default",badge:"",back:""})};
+    let authMode="login", livekitRoom=null;
+    const cosmetics=[
+      {id:"name-cyan",type:"name",name:"Laser Cyan",cost:120,preview:"Laser Cyan",style:"name-cyan"},
+      {id:"name-pink",type:"name",name:"Hot Pink",cost:120,preview:"Hot Pink",style:"name-pink"},
+      {id:"name-gold",type:"name",name:"Gold Rush",cost:180,preview:"Gold Rush",style:"name-gold"},
+      {id:"gradient-candy",type:"name",name:"Candy Gradient",cost:260,preview:"Candy Gradient",style:"gradient-candy"},
+      {id:"gradient-sun",type:"name",name:"Sunset Gradient",cost:260,preview:"Sunset Gradient",style:"gradient-sun"},
+      {id:"gradient-mint",type:"name",name:"Mint Gradient",cost:260,preview:"Mint Gradient",style:"gradient-mint"},
+      {id:"badge-star",type:"badge",name:"Star Player",cost:90,preview:"★",style:"badge-chip"},
+      {id:"badge-crown",type:"badge",name:"Crown",cost:220,preview:"♛",style:"badge-chip"},
+      {id:"card-back-neon",type:"back",name:"Neon Circuit",cost:300,preview:"TRIO",style:""},
+      {id:"card-back-sunset",type:"back",name:"Sunset Deck",cost:300,preview:"TRIO",style:""}
+    ];
+    function updateWallet(){els("shardBalance").textContent=profile.shards}
+    function cosmeticClass(){return profile.equipped.name||""}
+    function styledName(text){const badge=profile.equipped.badge==="badge-star"?"★":profile.equipped.badge==="badge-crown"?"♛":"";return`<span class="cosmetic-name ${cosmeticClass()}">${escapeHtml(text)}</span>${badge?`<span class="badge-chip">${badge}</span>`:""}`}
+    function renderShop(){
+      els("shopGrid").innerHTML=cosmetics.map(item=>{
+        const owned=profile.owned.includes(item.id),equipped=(profile.equipped[item.type]||"")==item.id;
+        const previewClass=item.type==="name"?item.style:"";
+        return`<div class="shop-item"><div class="shop-preview ${previewClass}">${escapeHtml(item.preview)}</div><strong>${escapeHtml(item.name)}</strong><div style="color:var(--muted);font-size:11px;margin:6px 0">${item.type}</div>${owned?`<span class="owned">${equipped?"Equipped":"Owned"}</span><button data-equip="${item.id}" ${equipped?"disabled":""}>Equip</button>`:`<button class="primary" data-buy="${item.id}" ${profile.shards<item.cost?"disabled":""}>${item.cost} shards</button>`}</div>`
+      }).join("");
+      els("shopGrid").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyCosmetic(b.dataset.buy));
+      els("shopGrid").querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>equipCosmetic(b.dataset.equip));
     }
+    function buyCosmetic(id){const item=cosmetics.find(x=>x.id===id);if(!item||profile.owned.includes(id)||profile.shards<item.cost)return;profile.shards-=item.cost;profile.owned.push(id);storage.set("trio-shards",profile.shards);storage.set("trio-owned",profile.owned);updateWallet();renderShop();toast(`${item.name} unlocked`)}
+    function equipCosmetic(id){const item=cosmetics.find(x=>x.id===id);if(!item||!profile.owned.includes(id))return;profile.equipped[item.type]=id;storage.set("trio-equipped",profile.equipped);renderShop();render();renderLeaderboard();toast(`${item.name} equipped`)}
+    const params=new URLSearchParams(location.search); if(params.get("room")) els("joinCode").value=params.get("room").toUpperCase();
 
-    function makeSeededDeck(seedStr) {
-      const rng = mulberry32(seedStr);
-      const d = [];
-      for (const s of SUITS) for (const r of RANKS) d.push({ suit: s, rank: r });
-      for (let i = d.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [d[i], d[j]] = [d[j], d[i]];
-      }
-      return d;
+    function mulberry32(seed){let h=2166136261>>>0;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}let a=h>>>0;return()=>{a|=0;a=a+0x6d2b79f5|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+    function seedDeck(seed){const rng=mulberry32(seed),deck=[];SUITS.forEach(([s])=>RANKS.forEach(r=>deck.push({rank:r,suit:s})));for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
+    function evaluate(cards){
+      const ranks=cards.map(c=>c.rank), counts={};
+      ranks.forEach(r=>counts[r]=(counts[r]||0)+1);
+      const canceled=new Set(Object.entries(counts).filter(([,n])=>n>=2).map(([r])=>typeof ranks.find(x=>String(x)===r)==="number"?Number(r):r));
+      const nums=ranks.filter(r=>typeof r==="number");
+      const sorted=[...nums].sort((a,b)=>a-b);
+      const sequence=nums.length===3&&nums.every(n=>n>=2&&n<=10)&&sorted[1]===sorted[0]+1&&sorted[2]===sorted[1]+1;
+      let score=0; cards.forEach(c=>{if(!canceled.has(c.rank))score+=typeof c.rank==="number"?c.rank:10});
+      return{sequence,score,canceled};
     }
+    function rankKey(r){return typeof r==="number"?r:String(r)}
+    function toast(msg){const t=els("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),2200)}
+    function log(msg){const el=els("log"),r=document.createElement("div");r.textContent=msg;el.prepend(r)}
+    function sfx(kind="tap"){try{const C=window.AudioContext||window.webkitAudioContext,a=new C(),o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=kind==="win"?660:kind==="card"?220:330;g.gain.setValueAtTime(.035,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.12);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.13)}catch{}}
+    function code(){return (Math.random().toString(36).slice(2,7).toUpperCase().replace(/[^A-Z2-9]/g,"X")+"XXXXX").slice(0,5)}
+    const localRooms=new Map();
 
-    async function hashHand(hand) {
-      const data = new TextEncoder().encode(JSON.stringify(hand));
-      const digest = await crypto.subtle.digest("SHA-256", data);
-      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    async function initSupabase(){
+      if(!cfg.url||!cfg.anonKey){els("connection").textContent="Supabase not configured · solo fallback";els("connection").className="connection";return}
+      try{
+        const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
+        sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+        const {data:{session}}=await sb.auth.getSession();
+        if(session){applyAuthenticatedUser(session.user)}
+        sb.auth.onAuthStateChange((_event,nextSession)=>{if(nextSession){applyAuthenticatedUser(nextSession.user)}else{els("authModal").classList.add("open")}});
+        lobby=sb.channel("trio:lobby",{config:{presence:{key:selfId}}});
+        lobby.subscribe(s=>{if(s==="SUBSCRIBED"){els("connection").textContent="Supabase live";els("connection").classList.add("on")}});
+        lobby.on("presence",{event:"sync"},renderSupabaseRooms);
+        mode="supabase";
+      }catch(e){els("connection").textContent="Supabase configuration error";els("authMessage").textContent=`Supabase init failed: ${e?.message||e}`;console.error(e)}
     }
-
-    function evalHand(cards = []) {
-      const nums = cards.map(c => typeof c.rank === "number" ? c.rank : null);
-      const isSequence = nums.length === 3 && nums.every(n => n !== null) && (() => {
-        const s = [...nums].sort((a, b) => a - b);
-        return s[1] === s[0] + 1 && s[2] === s[1] + 1;
-      })();
-      const counts = new Map();
-      for (const c of cards) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
-      const canceled = new Set([...counts.entries()].filter(([, n]) => n >= 2).map(([r]) => r));
-      let score = 0;
-      for (const c of cards) if (!canceled.has(c.rank)) score += typeof c.rank === "number" ? c.rank : 10;
-      return { isSequence, score, canceled };
+    function applyAuthenticatedUser(user){
+      profile.email=user.email||storage.get("trio-email","");
+      if(profile.email)storage.set("trio-email",profile.email);
+      els("authModal").classList.remove("open");
+      els("profileUser").innerHTML=`<div class="avatar">${escapeHtml((profile.name||"P")[0]).toUpperCase()}</div><span>${styledName(profile.name)}</span>`;
+      if(sb)sb.from("trio_profiles").select("callsign,elo,wins,games_played,shards,accuracy,best_combo,play_time_seconds").eq("id",user.id).maybeSingle().then(({data,error})=>{
+        if(error){els("authMessage").textContent=`Profile read failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;return}
+        if(data){profile.name=data.callsign||profile.name;profile.elo=data.elo;profile.wins=data.wins;profile.games=data.games_played;profile.shards=data.shards;updateWallet();renderLeaderboard()}
+      });
     }
-
-    function log(msg) {
-      const el = document.getElementById("feed");
-      const row = document.createElement("div");
-      row.textContent = msg;
-      el.prepend(row);
+    function renderSupabaseRooms(){
+      if(!lobby)return;
+      const rooms=new Map();Object.values(lobby.presenceState()).flat().forEach(p=>{if(p.roomId){const r=rooms.get(p.roomId)||{...p,count:0};r.count++;rooms.set(p.roomId,r)}});
+      renderRooms([...rooms.values()]);
     }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-    }
-
-    // --- Global Among Us-style Lobby via Presence ---
-    const lobbyRooms = new Map();
-    const lobbyCh = sb.channel("trio:lobby", { config: { presence: { key: myId } } });
-
-    lobbyCh.on("presence", { event: "sync" }, () => {
-      lobbyRooms.clear();
-      const state = lobbyCh.presenceState();
-      for (const entries of Object.values(state)) {
-        for (const meta of entries) {
-          if (!meta.roomId) continue;
-          const r = lobbyRooms.get(meta.roomId) || {
-            id: meta.roomId,
-            name: meta.roomName,
-            host: meta.hostName,
-            maxSeats: meta.maxSeats,
-            isPrivate: meta.isPrivate,
-            status: meta.status,
-            count: 0
-          };
-          r.count += 1;
-          if (meta.isHost) { r.host = meta.name; r.status = meta.status; }
-          lobbyRooms.set(meta.roomId, r);
-        }
-      }
-      renderLobby();
-    });
-
-    lobbyCh.subscribe((st) => {
-      document.getElementById("lobbyStatus").textContent = st === "SUBSCRIBED" ? "Lobby Online" : st;
-    });
-
-    function renderLobby() {
-      const filter = document.getElementById("filterInput").value;
-      const rooms = [...lobbyRooms.values()].filter(r => {
-        if (filter === "WAITING") return r.status === "WAITING";
-        if (filter === "PUBLIC") return !r.isPrivate;
+    function renderRooms(rooms){
+      const list=els("roomList");
+      const search=(els("roomSearch")?.value||"").trim().toLowerCase();
+      const filter=els("roomFilter")?.value||"ALL";
+      rooms=rooms.filter(r=>{
+        const hay=`${r.name||""} ${r.roomId||""} ${r.host||""}`.toLowerCase();
+        if(search&&!hay.includes(search))return false;
+        if(filter==="PUBLIC"&&r.private)return false;
+        if(filter==="PRIVATE"&&!r.private)return false;
+        if(filter==="WAITING"&&r.status!=="WAITING")return false;
         return true;
       });
-
-      const list = document.getElementById("roomList");
-      list.innerHTML = rooms.length ? rooms.map(r => `
-        <div class="room-row">
-          <div><strong>${r.isPrivate ? "🔒 " : ""}${escapeHtml(r.name)}</strong> <span style="color:var(--muted);font-size:12px">#${r.id}</span></div>
-          <div style="color:var(--muted);font-size:13px">${escapeHtml(r.host)}</div>
-          <div>${r.count}/${r.maxSeats}</div>
-          <div><span class="pill ${r.status === "WAITING" ? "waiting" : "ingame"}">${r.status}</span></div>
-          <div><button class="primary" data-join="${r.id}" ${r.status !== "WAITING" || r.count >= r.maxSeats ? "disabled" : ""}>Join</button></div>
-        </div>
-      `).join("") : `<div class="panel" style="color:var(--muted)">No active tables. Host one to start.</div>`;
-
-      list.querySelectorAll("[data-join]").forEach(btn => {
-        btn.onclick = () => enterRoom(btn.dataset.join, { joining: true });
-      });
+      if(!rooms.length){list.innerHTML='<div class="panel" style="padding:18px;color:var(--muted)">No tables match these filters.</div>';return}
+      list.innerHTML=rooms.map(r=>`<div class="room panel"><div><strong>${escapeHtml(r.name||"Table")}</strong><br><small>#${escapeHtml(r.roomId)} · ${escapeHtml(r.host||"Host")}</small></div><div class="private">${r.private?"PRIVATE":"PUBLIC"}</div><div>${r.count||1}/${r.seats||6}</div><div><span class="badge ${r.status==="IN_PROGRESS"?"progress":"waiting"}">${r.status==="FULL"?"FULL":r.status||"WAITING"}</span></div><button data-room="${r.roomId}" ${r.status==="IN_PROGRESS"||r.status==="FULL"?"disabled":""}>Join</button></div>`).join("");
+      list.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>joinRoom(b.dataset.room));
     }
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
-    // --- Room State + Deterministic Host Handoff + WebRTC Mesh ---
-    let roomCh = null;
-    let roomState = null;
-    let localStream = null;
-    let micOn = false;
-    const seenActions = new Set();
-    const peers = new Map();
-    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-
-    function pickCanonicalHost(presenceState) {
-      const entries = Object.entries(presenceState).map(([id, arr]) => ({
-        id,
-        joinedAt: arr[0]?.joinedAt ?? Number.MAX_SAFE_INTEGER
-      }));
-      entries.sort((a, b) => (a.joinedAt - b.joinedAt) || a.id.localeCompare(b.id));
-      return entries[0]?.id || null;
-    }
-
-    function syncHostFromPresence(ps) {
-      if (!roomState) return;
-      const nextHost = pickCanonicalHost(ps);
-      if (!nextHost) return;
-      const prevHost = roomState.hostId;
-      roomState.hostId = nextHost;
-
-      if (prevHost !== myId && nextHost === myId && roomState.status === "IN_PROGRESS" && roomState.roundSeed) {
-        const fullDeck = makeSeededDeck(roomState.roundSeed);
-        roomState.deck = fullDeck.slice(roomState.drawIndex || 0);
-        log(`Took over as host for round ${roomState.roundId} (cursor ${roomState.drawIndex || 0}).`);
-        broadcastState(true);
+    let roomState=null;
+    async function hostRoom(solo=false){
+      const codeValue=solo?"SOLO":code();
+      roomState={code:codeValue,name:solo?"Solo training":els("roomName").value.trim()||`${profile.name}'s Table`,hostId:selfId,seats:solo?1:Number(els("seatCount").value),private:els("privacy").value==="private",status:"WAITING",players:solo?[{id:selfId,name:profile.name,hand:[],isBot:false},{id:"bot-1",name:"Cipher",hand:[],isBot:true},{id:"bot-2",name:"Null",hand:[],isBot:true}]:[{id:selfId,name:profile.name,hand:[],isBot:false}],turn:0,drawIndex:0};
+      localRooms.set(codeValue,{roomId:codeValue,name:roomState.name,seats:roomState.seats,private:roomState.private,status:"WAITING",host:profile.name,count:roomState.players.length});
+      if(mode==="supabase"&&!solo){
+        const sessionUser=(await sb.auth.getSession()).data.session?.user;
+        if(!sessionUser){toast("Sign in required to host");return}
+        await lobby.track({roomId:codeValue,name:roomState.name,seats:roomState.seats,private:roomState.private,status:"WAITING",host:profile.name});
+        const {error}=await sb.from("rooms").upsert({id:codeValue,name:roomState.name,host_id:sessionUser.id,max_seats:roomState.seats,is_private:roomState.private,status:"WAITING"},{onConflict:"id"});
+        if(error){els("authMessage").textContent=`Room create failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;toast("Room create failed");return}
+        roomChannel=sb.channel(`trio:room:${codeValue}`,{config:{broadcast:{self:false},presence:{key:selfId}}});
+        roomChannel.on("broadcast",{event:"signal"},({payload})=>handleSignal(payload));
+        roomChannel.subscribe(async s=>{if(s==="SUBSCRIBED")await roomChannel.track({name:profile.name})});
       }
+      enterTable();
     }
-
-    async function enterRoom(roomId, opts = {}) {
-      const code = String(roomId || "").trim().toUpperCase();
-      if (!code) return;
-      await leaveRoom(false);
-
-      const callsign = nameInput.value.trim() || savedName;
-      const isHost = Boolean(opts.host);
-      const joinedAt = Date.now();
-
-      roomState = {
-        id: code,
-        name: opts.name || `${callsign}'s Table`,
-        hostId: isHost ? myId : null,
-        hostName: callsign,
-        maxSeats: opts.maxSeats || 6,
-        isPrivate: Boolean(opts.isPrivate),
-        status: "WAITING",
-        dealerId: null,
-        turnIdx: 0,
-        stateSeq: 0,
-        roundId: null,
-        roundSeed: null,
-        drawIndex: 0,
-        handHashes: {},
-        deck: [],
-        players: [{ id: myId, name: callsign, hand: [], cardCount: 0 }]
-      };
-
-      roomCh = sb.channel(`trio:room:${code}`, {
-        config: { broadcast: { self: false }, presence: { key: myId } }
-      });
-
-      roomCh.on("presence", { event: "sync" }, () => {
-        const ps = roomCh.presenceState();
-        const activeIds = Object.keys(ps);
-        const names = new Map();
-        for (const [id, arr] of Object.entries(ps)) names.set(id, arr[0]?.name || id);
-
-        const existingById = new Map(roomState.players.map(p => [p.id, p]));
-        roomState.players = activeIds.map(id => ({
-          id,
-          name: names.get(id) || id,
-          hand: existingById.get(id)?.hand || [],
-          cardCount: existingById.get(id)?.cardCount ?? (existingById.get(id)?.hand?.length || 0)
-        }));
-
-        syncHostFromPresence(ps);
-        if (roomState.hostId === myId) broadcastState(false);
-        renderTable();
-      });
-
-      roomCh.on("broadcast", { event: "msg" }, async ({ payload }) => {
-        if (!roomState) return;
-        if (payload.targetId && payload.targetId !== myId) return;
-
-        if (payload.kind === "webrtc") {
-          await handleSignal(payload.fromId, payload.signal);
-          return;
-        }
-
-        if (payload.kind === "state") {
-          const incoming = payload.state;
-          const sameRound = incoming.roundId === roomState.roundId;
-          if (sameRound && (incoming.stateSeq || 0) < (roomState.stateSeq || 0)) return;
-          if (!sameRound && (incoming.stateSeq || 0) <= (roomState.stateSeq || 0) && roomState.roundId) return;
-
-          const myPrevHand = roomState.players.find(p => p.id === myId)?.hand || [];
-          const nextPlayers = incoming.players.map(p => ({
-            id: p.id,
-            name: p.name,
-            cardCount: p.cardCount ?? 0,
-            hand: p.id === myId ? (payload.handsById?.[myId] ?? myPrevHand) : []
-          }));
-
-          roomState = {
-            ...roomState,
-            ...incoming,
-            deck: roomState.hostId === myId && incoming.roundSeed
-              ? makeSeededDeck(incoming.roundSeed).slice(incoming.drawIndex || 0)
-              : [],
-            players: nextPlayers
-          };
-          renderTable();
-          return;
-        }
-
-        if (payload.kind === "round_end") {
-          if (payload.roundId && payload.roundId !== roomState.roundId) return;
-          log(`[${payload.reason}] ` + payload.results.map(r => `${r.name}: ${r.score}pts${r.won ? " WIN" : ""}`).join(" | "));
-          return;
-        }
-
-        if (roomState.hostId === myId) {
-          if (payload.actionId) {
-            if (seenActions.has(payload.actionId)) return;
-            seenActions.add(payload.actionId);
-          }
-          if (payload.roundId !== roomState.roundId) return;
-
-          if (payload.kind === "action_draw") {
-            if (payload.turnIdx !== roomState.turnIdx) return;
-            await handleDrawDiscard(payload.fromId, payload.discardIndex);
-          }
-          if (payload.kind === "action_drop") {
-            await handleDrop(payload.fromId);
-          }
-        }
-      });
-
-      roomCh.subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          await roomCh.track({ name: callsign, joinedAt });
-          await lobbyCh.track({
-            roomId: code,
-            roomName: roomState.name,
-            hostName: roomState.hostName,
-            maxSeats: roomState.maxSeats,
-            isPrivate: roomState.isPrivate,
-            status: roomState.status,
-            isHost: roomState.hostId === myId,
-            name: callsign
-          });
-
-          const existingPeers = Object.keys(roomCh.presenceState()).filter(id => id !== myId);
-          for (const peerId of existingPeers) await createPeer(peerId, true);
-
-          document.getElementById("browserView").classList.add("hidden");
-          document.getElementById("tableView").classList.remove("hidden");
-          renderTable();
-        }
-      });
-    }
-
-    function broadcastState(bumpSeq = true) {
-      if (!roomCh || !roomState) return;
-      if (bumpSeq) roomState.stateSeq = (roomState.stateSeq || 0) + 1;
-
-      const handsById = {};
-      for (const p of roomState.players) handsById[p.id] = p.hand;
-      const publicPlayers = roomState.players.map(p => ({
-        id: p.id,
-        name: p.name,
-        cardCount: p.hand.length
-      }));
-
-      roomCh.send({
-        type: "broadcast",
-        event: "msg",
-        payload: {
-          kind: "state",
-          state: {
-            id: roomState.id,
-            name: roomState.name,
-            hostId: roomState.hostId,
-            hostName: roomState.hostName,
-            maxSeats: roomState.maxSeats,
-            isPrivate: roomState.isPrivate,
-            status: roomState.status,
-            dealerId: roomState.dealerId,
-            turnIdx: roomState.turnIdx,
-            stateSeq: roomState.stateSeq,
-            roundId: roomState.roundId,
-            roundSeed: roomState.roundSeed,
-            drawIndex: roomState.drawIndex,
-            handHashes: roomState.handHashes,
-            players: publicPlayers
-          },
-          handsById
-        }
-      });
-
-      lobbyCh.track({
-        roomId: roomState.id,
-        roomName: roomState.name,
-        hostName: roomState.hostName,
-        maxSeats: roomState.maxSeats,
-        isPrivate: roomState.isPrivate,
-        status: roomState.status,
-        isHost: roomState.hostId === myId,
-        name: nameInput.value.trim() || savedName
-      });
-    }
-
-    async function dealRound() {
-      if (roomState.hostId !== myId || roomState.players.length < 2) return;
-      const roundId = crypto.randomUUID().slice(0, 8);
-      const roundSeed = `${roundId}:${crypto.randomUUID()}`;
-      const deck = makeSeededDeck(roundSeed);
-
-      let cursor = 0;
-      roomState.roundId = roundId;
-      roomState.roundSeed = roundSeed;
-      roomState.status = "IN_PROGRESS";
-      roomState.deck = deck;
-      roomState.handHashes = {};
-      seenActions.clear();
-
-      for (const p of roomState.players) {
-        p.hand = [deck[cursor++], deck[cursor++], deck[cursor++]];
-        roomState.handHashes[p.id] = await hashHand(p.hand);
+    function joinRoom(codeValue){
+      const local=localRooms.get(codeValue);
+      if(!local){
+        if(mode==="supabase"){joinSupabaseRoom(codeValue);return}
+        toast("Room unavailable in local mode");return
       }
-      roomState.drawIndex = cursor;
-
-      for (const p of roomState.players) {
-        if (evalHand(p.hand).isSequence) {
-          await finishRound([p.id], "INSTANT_SEQUENCE");
-          return;
-        }
-      }
-      const dealerIdx = Math.max(0, roomState.players.findIndex(p => p.id === roomState.dealerId));
-      roomState.turnIdx = (dealerIdx + 1) % roomState.players.length;
-      broadcastState(true);
-      renderTable();
+      roomState={code:codeValue,name:local.name,hostId:"local-host",seats:local.seats,private:local.private,status:"WAITING",players:[{id:"local-host",name:"Host",hand:[],isBot:false},{id:selfId,name:profile.name,hand:[],isBot:false}],turn:0,drawIndex:0};
+      enterTable();
     }
-
-    async function handleDrawDiscard(playerId, discardIndex) {
-      const idx = roomState.players.findIndex(p => p.id === playerId);
-      if (idx === -1 || idx !== roomState.turnIdx || roomState.status !== "IN_PROGRESS") return;
-      const p = roomState.players[idx];
-
-      let fullDeck = makeSeededDeck(roomState.roundSeed);
-      let cursor = roomState.drawIndex || 0;
-      if (cursor >= fullDeck.length) {
-        roomState.roundSeed = `${roomState.roundId}:${crypto.randomUUID()}`;
-        fullDeck = makeSeededDeck(roomState.roundSeed);
-        cursor = 0;
-      }
-
-      p.hand.push(fullDeck[cursor++]);
-      roomState.drawIndex = cursor;
-      roomState.deck = fullDeck.slice(cursor);
-
-      const safeIdx = discardIndex >= 0 && discardIndex < p.hand.length ? discardIndex : p.hand.length - 1;
-      p.hand.splice(safeIdx, 1);
-      roomState.handHashes[p.id] = await hashHand(p.hand);
-
-      if (evalHand(p.hand).isSequence) {
-        await finishRound([p.id], "INSTANT_SEQUENCE");
-        return;
-      }
-      roomState.turnIdx = (roomState.turnIdx + 1) % roomState.players.length;
-      broadcastState(true);
-      renderTable();
-    }
-
-    async function handleDrop(dropperId) {
-      if (roomState.status !== "IN_PROGRESS") return;
-      const scores = new Map(roomState.players.map(p => [p.id, evalHand(p.hand).score]));
-      const dropScore = scores.get(dropperId);
-      const others = roomState.players.filter(p => p.id !== dropperId);
-      const beatOrTie = others.some(p => scores.get(p.id) <= dropScore);
-      if (!beatOrTie) {
-        await finishRound([dropperId], "AUTO_WIN_DROP");
-      } else {
-        const minScore = Math.min(...scores.values());
-        const winners = roomState.players.filter(p => scores.get(p.id) === minScore).map(p => p.id);
-        await finishRound(winners, "SHOWDOWN");
-      }
-    }
-
-    async function finishRound(winnerIds, reason) {
-      roomState.status = "WAITING";
-      const results = roomState.players.map(p => {
-        const ev = evalHand(p.hand);
-        return { id: p.id, name: p.name, score: ev.score, won: winnerIds.includes(p.id) };
+    async function joinSupabaseRoom(codeValue){
+      roomState={code:codeValue,name:`Table #${codeValue}`,hostId:"",seats:6,private:false,status:"WAITING",players:[{id:selfId,name:profile.name,hand:[],isBot:false}],turn:0,drawIndex:0};
+      roomChannel=sb.channel(`trio:room:${codeValue}`,{config:{broadcast:{self:false},presence:{key:selfId}}});
+      roomChannel.on("presence",{event:"sync"},()=>{
+        const ids=Object.keys(roomChannel.presenceState());
+        roomState.players=ids.map(id=>({id,name:roomChannel.presenceState()[id]?.[0]?.name||id,hand:[],isBot:false}));
+        if(roomState.players.length)render();
       });
-      const losers = results.filter(r => !r.won).sort((a, b) => b.score - a.score);
-      roomState.dealerId = (losers[0] || results[0]).id;
+      roomChannel.on("broadcast",{event:"signal"},({payload})=>handleSignal(payload));
+      await roomChannel.subscribe(async s=>{if(s==="SUBSCRIDED"||s==="SUBSCRIBED"){await roomChannel.track({name:profile.name});enterTable()}});
+    }
+    function enterTable(){els("browserView").style.display="none";els("tableView").style.display="block";els("tableTitle").textContent=roomState.name;els("tableMeta").textContent=`#${roomState.code} · ${roomState.status}`;history.replaceState({}, "", `${location.pathname}?room=${roomState.code}`);render()}
 
-      broadcastState(true);
-      const payload = { kind: "round_end", roundId: roomState.roundId, reason, results };
-      roomCh.send({ type: "broadcast", event: "msg", payload });
-      log(`[${reason}] ` + results.map(r => `${r.name}: ${r.score}pts${r.won ? " WIN" : ""}`).join(" | "));
-      renderTable();
+    function deal(){
+      if(!roomState)return;
+      const seed=`${roomState.code}:${Date.now()}`;roomState.seed=seed;roomState.deck=seedDeck(seed);roomState.drawIndex=0;
+      roomState.players.forEach(p=>p.hand=[]);
+      roomState.players.forEach(p=>{p.hand=[roomState.deck[roomState.drawIndex++],roomState.deck[roomState.drawIndex++],roomState.deck[roomState.drawIndex++]]});
+      dealTableCards(roomState.players.find(p=>p.id===selfId)?.hand||[]);
+      roomState.status="IN_PROGRESS";roomState.turn=0;const instant=roomState.players.find(p=>evaluate(p.hand).sequence);
+      if(instant){finishRound([instant.id],"INSTANT_SEQUENCE");return}
+      els("tableMeta").textContent=`#${roomState.code} · IN_PROGRESS`;log("Round dealt");sfx("card");render();
+    }
+    function drawDiscard(playerId,index){
+      if(roomState.status!=="IN_PROGRESS")return;const pi=roomState.turn,p=roomState.players[pi];if(p.id!==playerId)return;
+      if(roomState.drawIndex>=roomState.deck.length){roomState.deck=seedDeck(`${roomState.seed}:reset:${roomState.drawIndex}`);roomState.drawIndex=0}
+      p.hand.push(roomState.deck[roomState.drawIndex++]);p.hand.splice(index,1);sfx("card");
+      if(evaluate(p.hand).sequence){finishRound([p.id],"INSTANT_SEQUENCE");return}
+      roomState.turn=(roomState.turn+1)%roomState.players.length;render();maybeBotTurn();
+    }
+    function dropEarly(playerId){
+      if(roomState.status!=="IN_PROGRESS")return;const dropper=roomState.players.find(p=>p.id===playerId);if(!dropper)return;
+      const dropScore=evaluate(dropper.hand).score,others=roomState.players.filter(p=>p.id!==playerId);
+      if(!others.some(p=>evaluate(p.hand).score<=dropScore)){finishRound([playerId],"AUTO_WIN_DROP");return}
+      const min=Math.min(...roomState.players.map(p=>evaluate(p.hand).score));finishRound(roomState.players.filter(p=>evaluate(p.hand).score===min).map(p=>p.id),"SHOWDOWN");
+    }
+    function finishRound(winnerIds,reason){
+      roomState.status="WAITING";const results=roomState.players.map(p=>({id:p.id,name:p.name,cards:p.hand,ev:evaluate(p.hand),won:winnerIds.includes(p.id)}));
+      const losers=[...results].sort((a,b)=>b.ev.score-a.ev.score);roomState.dealerId=(losers[0]||results[0])?.id;
+      if(reason!=="INSTANT_SEQUENCE"&&reason!=="AUTO_WIN_DROP"||winnerIds.length){showShowdown(results,reason,roomState.dealerId)}
+      els("tableMeta").textContent=`#${roomState.code} · WAITING`;log(`${reason}: ${results.map(r=>`${r.name} ${r.ev.score}`).join(" · ")}`);const won=winnerIds.includes(selfId);if(won){profile.wins++;storage.set("trio-wins",profile.wins)}profile.games++;storage.set("trio-games",profile.games);profile.shards+=won?30:10;storage.set("trio-shards",profile.shards);updateWallet();toast(won?"Round win +30 shards":"Round complete +10 shards");sfx(won?"win":"tap");renderLeaderboard();render();
+      commitRankedRound(winnerIds,results);
+    }
+    async function commitRankedRound(winnerIds,results){
+      if(mode!=="supabase"||!sb||!roomState.seed)return;
+      const roundId=roomState.roundId||roomState.seed;
+      const canonical=JSON.stringify({roundId,winnerIds,results:results.map(r=>({id:r.id,score:r.ev.score,won:r.won}))});
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical));
+      const commitHash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+      sb.functions.invoke("round_commit",{body:{
+        roundId,roomId:roomState.code,commitHash,canonical,winnerId:winnerIds[0],
+        playerIds:roomState.players.map(p=>p.id).filter(id=>!id.startsWith("bot-")),
+        results:results.filter(r=>!r.id.startsWith("bot-")).map(r=>({id:r.id,score:r.ev.score}))
+      }}).then(({error})=>{
+        if(error)toast(`Round commit failed: ${error.message}`);
+        else toast("Round committed");
+      }).catch(e=>toast(`Round commit failed: ${e?.message||e}`));
+    }
+    function showShowdown(results,reason,dealerId){els("showdownTitle").textContent=reason==="SHOWDOWN"?"Round showdown":reason==="AUTO_WIN_DROP"?"Early-drop auto win":"Instant sequence";els("showdownBody").innerHTML=results.map(r=>`<div class="show-player"><strong>${escapeHtml(r.name)} ${r.won?"— WIN":""}</strong><div>Score ${r.ev.sequence?"SEQUENCE":r.ev.score}</div><div class="show-cards">${r.cards.map(c=>`<div class="mini-card">${c.rank}${c.suit}</div>`).join("")}</div></div>`).join("")+`<div class="show-player"><strong>Next shuffler</strong><div>${escapeHtml(results.find(r=>r.id===dealerId)?.name||"—")}</div></div>`;els("showdown").classList.add("open")}
+    function maybeBotTurn(){
+      if(!roomState||roomState.status!=="IN_PROGRESS")return;const p=roomState.players[roomState.turn];if(!p?.isBot)return;
+      setTimeout(()=>{if(!roomState||roomState.status!=="IN_PROGRESS")return;const pi=roomState.turn,cards=roomState.players[pi].hand,index=Math.floor(Math.random()*cards.length);drawDiscard(p.id,index)},650);
+    }
+    function render(){
+      if(!roomState)return;
+      els("seats").innerHTML=roomState.players.map((p,i)=>`<span class="seat ${i===roomState.turn&&roomState.status==="IN_PROGRESS"?"turn":""} ${p.id===roomState.hostId?"host":""}">${p.id===selfId?styledName(p.name):escapeHtml(p.name)}</span>`).join("");
+      const me=roomState.players.find(p=>p.id===selfId)||roomState.players[0],ev=evaluate(me?.hand||[]);
+      els("dealBtn").disabled=roomState.status==="IN_PROGRESS"||roomState.hostId!==selfId&&roomState.players.some(p=>p.id===selfId&&p.isBot===false&&roomState.code==="SOLO");
+      els("dropBtn").disabled=roomState.status!=="IN_PROGRESS";
+      els("hand").innerHTML=(me?.hand||[]).map((c,i)=>{const [s,color]=SUITS.find(([x])=>x===c.suit)||["","black"],cancel=ev.canceled.has(c.rank);return`<div class="card ${color} ${profile.equipped.back||""} ${roomState.turn===roomState.players.findIndex(p=>p.id===me.id)&&roomState.status==="IN_PROGRESS"?"playable":""} ${cancel?"canceled":""} ${ev.sequence?"sequence":""}" data-card="${i}"><div class="rank">${c.rank}</div><div class="suit">${s}</div></div>`}).join("");
+      els("hand").querySelectorAll("[data-card]").forEach(el=>el.onclick=()=>{const turn=roomState.players[roomState.turn];if(turn?.id===selfId)drawDiscard(selfId,Number(el.dataset.card))});
+      const turn=roomState.players[roomState.turn];els("hint").textContent=roomState.status==="IN_PROGRESS"?`${turn?.id===selfId?"Your turn":"Waiting for "+(turn?.name||"player")} · score ${ev.score}${ev.sequence?" · SEQUENCE":""}`:"Waiting for host";
+      els("dealBtn").onclick=deal;els("dropBtn").onclick=()=>dropEarly(selfId);
+    }
+    function renderLeaderboard(){
+      const rows=[profile,{id:"b",name:"Cipher",elo:1480,wins:81},{id:"c",name:"Nova",elo:1432,wins:76},{id:"d",name:"Null",elo:1398,wins:69}].sort((a,b)=>b.elo-a.elo);
+      els("leaderboard").innerHTML=rows.map(r=>`<div class="rank"><span>${r.id===selfId?styledName(r.name):escapeHtml(r.name)}</span><span>${r.elo}</span></div>`).join("");
+    }
+    async function loadPostgresLeaderboard(){
+      if(!sb)return;
+      const {data,error}=await sb.from("trio_profiles").select("id,callsign,elo,wins,games_played").order("elo",{ascending:false}).limit(10);
+      if(error){els("authMessage").textContent=`Leaderboard read failed: ${error.code||"SQL"} — ${error.message}${error.hint?" ("+error.hint+")":""}`;return}
+      els("leaderboard").innerHTML=(data||[]).map((r,i)=>`<div class="rank"><span>${i+1}. ${escapeHtml(r.callsign||"Player")}</span><span>${r.elo}</span></div>`).join("")||'<div class="rank"><span>No ranked profiles</span></div>';
     }
 
-    async function createPeer(peerId, isInitiator) {
-      if (peers.has(peerId)) return peers.get(peerId);
-      const pc = new RTCPeerConnection(rtcConfig);
-      peers.set(peerId, pc);
-      if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      pc.onicecandidate = (e) => {
-        if (e.candidate && roomCh) {
-          roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: peerId, signal: { candidate: e.candidate } } });
-        }
-      };
-      pc.ontrack = (e) => {
-        let aud = document.getElementById(`aud_${peerId}`);
-        if (!aud) { aud = document.createElement("audio"); aud.id = `aud_${peerId}`; aud.autoplay = true; document.getElementById("audioSink").appendChild(aud); }
-        aud.srcObject = e.streams[0];
-      };
-      if (isInitiator) {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: peerId, signal: { sdp: pc.localDescription } } });
+    els("hostBtn").onclick=()=>hostRoom(false);els("soloBtn").onclick=()=>hostRoom(true);
+    els("joinBtn").onclick=()=>joinRoom(els("joinCode").value.trim().toUpperCase());
+    els("roomSearch").oninput=()=>{renderLocalRooms();renderSupabaseRooms()};
+    els("roomFilter").onchange=()=>{renderLocalRooms();renderSupabaseRooms()};
+    els("leaveBtn").onclick=async()=>{
+      cleanupVoice();
+      if(sb&&roomState&&roomState.hostId===selfId){
+        const {error}=await sb.from("rooms").update({status:"CLOSED"}).eq("id",roomState.code).eq("host_id",(await sb.auth.getSession()).data.session?.user?.id);
+        if(error)toast(`Room close failed: ${error.code||"SQL"} — ${error.message}`);
       }
+      roomState=null;els("tableView").style.display="none";els("browserView").style.display="block";history.replaceState({}, "", location.pathname);renderLocalRooms();
+    };
+    els("closeShowdown").onclick=()=>els("showdown").classList.remove("open");
+    els("shopBtn").onclick=()=>{renderShop();els("shopModal").classList.add("open")};
+    els("closeShop").onclick=()=>els("shopModal").classList.remove("open");
+    function openProfile(){
+      const accuracy=profile.games?Math.round(profile.wins/profile.games*100):0;
+      els("osuAvatar").textContent=(profile.name||"P")[0].toUpperCase();
+      els("osuName").textContent=profile.name;
+      els("osuSub").textContent=`TRIO profile · ${profile.email||"local account"}`;
+      els("osuElo").textContent=profile.elo;
+      els("osuWins").textContent=profile.wins;
+      els("osuGames").textContent=profile.games;
+      els("osuAccuracy").textContent=`${accuracy}%`;
+      els("osuShards").textContent=profile.shards;
+      els("osuProgress").style.width=`${Math.max(8,Math.min(100,(profile.elo-1000)/12))}%`;
+      els("profileModal").classList.add("open");
+    }
+    els("profileBtn").onclick=openProfile;
+    els("closeProfile").onclick=()=>els("profileModal").classList.remove("open");
+    document.querySelectorAll("[data-taunt]").forEach(b=>b.onclick=()=>{log(`${profile.name}: ${b.dataset.taunt}`);toast(b.dataset.taunt);sfx()});
+
+    function renderLocalRooms(){renderRooms([...localRooms.values()])}
+    async function toggleVoice(){
+      if(livekitRoom){await cleanupVoice();els("voiceBtn").textContent="Voice off";return}
+      if(cfg.livekitUrl&&cfg.livekitTokenEndpoint){
+        try{
+          const headers={"content-type":"application/json"};if(sb)headers.Authorization=`Bearer ${(await sb.auth.getSession()).data.session?.access_token}`;
+          const tokenResponse=await fetch(cfg.livekitTokenEndpoint,{method:"POST",headers,body:JSON.stringify({room:roomState?.code||"TRIO",identity:selfId,name:profile.name})});
+          if(!tokenResponse.ok)throw new Error(await tokenResponse.text());
+          const {token}=await tokenResponse.json();livekitModule=livekitModule||await import("https://esm.sh/livekit-client@2");
+          livekitRoom=new livekitModule.Room();await livekitRoom.connect(cfg.livekitUrl,token);await livekitRoom.localParticipant.setMicrophoneEnabled(true);
+          els("voiceBtn").textContent="Voice on";els("peerCount").textContent=`${livekitRoom.remoteParticipants.size} voice peers`;toast("LiveKit voice connected");return;
+        }catch(e){console.warn(e);toast("LiveKit voice unavailable")}
+      }
+      if(localStream){cleanupVoice();els("voiceBtn").textContent="Voice off";return}
+      try{localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});els("voiceBtn").textContent="Voice on";toast("Microphone enabled (fallback)");for(const id of Object.keys(roomChannel?.presenceState?.()||{})){if(id!==selfId)createPeer(id,true)}}catch{toast("Microphone unavailable")}
+    }
+    async function cleanupVoice(){if(livekitRoom){await livekitRoom.disconnect();livekitRoom=null}localStream?.getTracks().forEach(t=>t.stop());localStream=null;peers.forEach(pc=>pc.close());peers.clear();els("peerCount").textContent="0 voice peers"}
+    const rtcConfig={iceServers:[...(cfg.turnUrls?.length?[{urls:cfg.turnUrls,username:cfg.turnUsername,credential:cfg.turnCredential}]:[]),{urls:"stun:stun.l.google.com:19302"}]};
+    async function createPeer(peerId,initiator){
+      if(peers.has(peerId))return peers.get(peerId);
+      const pc=new RTCPeerConnection(rtcConfig);peers.set(peerId,pc);localStream?.getTracks().forEach(t=>pc.addTrack(t,localStream));
+      pc.ontrack=e=>{let audio=document.getElementById(`audio-${peerId}`);if(!audio){audio=document.createElement("audio");audio.id=`audio-${peerId}`;audio.autoplay=true;els("audio").appendChild(audio)}audio.srcObject=e.streams[0]};
+      pc.onicecandidate=e=>{if(e.candidate)roomChannel?.send({type:"broadcast",event:"signal",payload:{to:peerId,from:selfId,candidate:e.candidate.toJSON()}})};
+      pc.onconnectionstatechange=()=>els("peerCount").textContent=`${[...peers.values()].filter(x=>x.connectionState==="connected").length} voice peers`;
+      if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);roomChannel?.send({type:"broadcast",event:"signal",payload:{to:peerId,from:selfId,sdp:pc.localDescription}})}
       return pc;
     }
+    async function handleSignal(payload){
+      if(payload.to!==selfId||!payload.from)return;const pc=peers.has(payload.from)?peers.get(payload.from):await createPeer(payload.from,false);
+      if(payload.sdp){await pc.setRemoteDescription(payload.sdp);if(payload.sdp.type==="offer"){const answer=await pc.createAnswer();await pc.setLocalDescription(answer);roomChannel?.send({type:"broadcast",event:"signal",payload:{to:payload.from,from:selfId,sdp:pc.localDescription}})}}
+      if(payload.candidate)await pc.addIceCandidate(payload.candidate);
+    }
+    els("voiceBtn").onclick=toggleVoice;
+    els("muteBtn").onclick=async()=>{
+      if(!livekitRoom)return;
+      const enabled=typeof livekitRoom.localParticipant.isMicrophoneEnabled==="function"?livekitRoom.localParticipant.isMicrophoneEnabled():livekitRoom.localParticipant.isMicrophoneEnabled;
+      await livekitRoom.localParticipant.setMicrophoneEnabled(!enabled);
+      els("muteBtn").textContent=enabled?"Unmute":"Mute";
+    };
+    els("deafenBtn").onclick=()=>{
+      document.querySelectorAll("#audio audio").forEach(a=>{a.muted=!a.muted});
+      els("deafenBtn").textContent=els("deafenBtn").textContent==="Deafen"?"Undeafen":"Deafen";
+    };
+    const setPtt=async enabled=>{
+      if(livekitRoom)await livekitRoom.localParticipant.setMicrophoneEnabled(enabled);
+    };
+    els("pttBtn").onpointerdown=()=>setPtt(true);
+    els("pttBtn").onpointerup=()=>setPtt(false);
+    els("pttBtn").onpointercancel=()=>setPtt(false);
 
-    async function handleSignal(fromId, signal) {
-      const pc = peers.get(fromId) || await createPeer(fromId, false);
-      if (signal.sdp) {
-        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-        if (signal.sdp.type === "offer") {
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
-          roomCh.send({ type: "broadcast", event: "msg", payload: { kind: "webrtc", fromId: myId, targetId: fromId, signal: { sdp: pc.localDescription } } });
-        }
-      } else if (signal.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
-      }
+    let threeState=null, livekitModule=null;
+    async function initTable3D(){
+      if(threeState)return;
+      try{
+        const THREE=await import("https://esm.sh/three@0.170.0");
+        const host=els("table3d"), scene=new THREE.Scene();
+        scene.background=new THREE.Color(0x090a12);
+        const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,7.2,7.8);camera.lookAt(0,0,0);
+        const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(renderer.domElement);
+        const table=new THREE.Mesh(new THREE.CylinderGeometry(4.7,5.1,.32,64),new THREE.MeshStandardMaterial({color:0x174f44,roughness:.52,metalness:.08}));
+        table.scale.z=.62;table.position.y=-.2;scene.add(table);
+        const rim=new THREE.Mesh(new THREE.TorusGeometry(4.72,.09,12,64),new THREE.MeshStandardMaterial({color:0x61dafb,emissive:0x164d63,emissiveIntensity:1.4}));
+        rim.rotation.x=Math.PI/2;rim.scale.y=.62;rim.position.y=.02;scene.add(rim);
+        const center=new THREE.Mesh(new THREE.RingGeometry(.55,1.35,64),new THREE.MeshBasicMaterial({color:0xff62c0,transparent:true,opacity:.72,side:THREE.DoubleSide}));
+        center.rotation.x=-Math.PI/2;center.position.y=.02;scene.add(center);
+        const deck=new THREE.Group();
+        for(let i=0;i<5;i++){const back=new THREE.Mesh(new THREE.BoxGeometry(.88,1.18,.025),new THREE.MeshStandardMaterial({color:i%2?0x27306d:0x4550a6,emissive:0x16204a,emissiveIntensity:.8}));back.position.y=i*.027;deck.add(back)}
+        deck.position.set(0,.18,-.25);deck.rotation.x=-Math.PI/2;scene.add(deck);
+        for(let i=0;i<6;i++){const angle=i*Math.PI/3,seat=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.08,24),new THREE.MeshStandardMaterial({color:i===0?0xff62c0:0x61dafb,emissive:i===0?0x7a174c:0x174d63,emissiveIntensity:.8}));seat.position.set(Math.sin(angle)*4.15,.12,Math.cos(angle)*2.55);scene.add(seat)}
+        scene.add(new THREE.HemisphereLight(0xbfdcff,0x160814,2));
+        const rimLight=new THREE.PointLight(0x61dafb,18,20);rimLight.position.set(-3,4,3);scene.add(rimLight);
+        const cards=[];
+        threeState={THREE,scene,camera,renderer,cards};
+        const resize=()=>{const r=host.getBoundingClientRect();renderer.setSize(r.width||600,r.height||235,false);camera.aspect=(r.width||600)/(r.height||235);camera.updateProjectionMatrix()};
+        resize();new ResizeObserver(resize).observe(host);
+        const animate=(now=0)=>{requestAnimationFrame(animate);cards.forEach((c,i)=>{
+          const d=c.userData.deal;if(d){const t=Math.max(0,Math.min(1,(now-d.start)/650));const ease=1-Math.pow(1-t,3);c.position.x=d.targetX*ease;c.position.y=.42+(1.18-.42)*ease;c.position.z=-.18+(2.05+.18)*ease;c.rotation.x=-1.18+.52*ease;if(t>=1)delete c.userData.deal}
+          c.rotation.z+=((i%2?-1:1)*.018-c.rotation.z)*.025;
+        });renderer.render(scene,camera)};
+        animate();
+      }catch(e){console.warn("Three.js unavailable",e)}
+    }
+    function cardTexture(THREE,rank,suit){
+      const canvas=document.createElement("canvas");canvas.width=256;canvas.height=360;const cx=canvas.getContext("2d");
+      cx.fillStyle="#f4f1e8";cx.fillRect(0,0,256,360);cx.strokeStyle="#1b1c24";cx.lineWidth=10;cx.strokeRect(5,5,246,350);
+      cx.fillStyle=(suit==="♥"||suit==="♦")?"#d92f52":"#171827";cx.font="900 58px Georgia";cx.fillText(String(rank),22,70);cx.font="900 150px Georgia";cx.textAlign="center";cx.fillText(suit,128,225);cx.textAlign="left";
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+    }
+    function dealTableCards(cards){
+      if(!threeState)return;
+      const {THREE,scene,cards:meshes}=threeState;
+      meshes.splice(0).forEach(m=>scene.remove(m));
+      cards.slice(0,6).forEach((c,i)=>{
+        const material=new THREE.MeshStandardMaterial({map:cardTexture(THREE,c.rank,c.suit),roughness:.5});
+        const card=new THREE.Mesh(new THREE.BoxGeometry(.92,1.28,.035),material);
+      card.position.set(0,.42,-.18);card.rotation.set(-1.18,0,0);
+      card.userData.deal={start:performance.now()+i*90,targetX:(i-(Math.min(cards.length,6)-1)/2)*1.05};
+        scene.add(card);meshes.push(card);
+      });
     }
 
-    async function leaveRoom(goLobby = true) {
-      for (const [id, pc] of peers.entries()) { pc.close(); document.getElementById(`aud_${id}`)?.remove(); }
-      peers.clear();
-      if (roomCh) { await roomCh.untrack(); await sb.removeChannel(roomCh); roomCh = null; }
-      roomState = null;
-      await lobbyCh.track({ roomId: null });
-      if (goLobby) {
-        document.getElementById("tableView").classList.add("hidden");
-        document.getElementById("browserView").classList.remove("hidden");
-      }
+    async function hashPassword(password){
+      const bytes=new TextEncoder().encode(password);const digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
     }
-
-    function renderTable() {
-      if (!roomState) return;
-      const isHost = roomState.hostId === myId;
-      const turnPlayer = roomState.players[roomState.turnIdx];
-      const myTurn = roomState.status === "IN_PROGRESS" && turnPlayer?.id === myId;
-
-      document.getElementById("roomTitle").textContent = `${roomState.name} (#${roomState.id})`;
-      document.getElementById("roomMeta").textContent = ` · ${roomState.status} · ${roomState.players.length}/${roomState.maxSeats}`;
-      document.getElementById("startBtn").disabled = !isHost || roomState.status === "IN_PROGRESS" || roomState.players.length < 2;
-      document.getElementById("dropBtn").disabled = roomState.status !== "IN_PROGRESS";
-
-      document.getElementById("seatsBar").innerHTML = roomState.players.map((p, i) =>
-        `<span class="pill ${i === roomState.turnIdx && roomState.status === "IN_PROGRESS" ? "waiting" : "ingame"}">${escapeHtml(p.name)}${p.id === roomState.dealerId ? " [SHUFFLER]" : ""}${p.id === roomState.hostId ? " [HOST]" : ""}</span>`
-      ).join("");
-
-      const me = roomState.players.find(p => p.id === myId);
-      const hand = me?.hand || [];
-      const handEl = document.getElementById("handArea");
-      handEl.innerHTML = hand.map((c, idx) => {
-        const red = c.suit === "♥" || c.suit === "♦";
-        return `<div class="card ${red ? "red" : ""} ${myTurn ? "playable" : ""}" data-idx="${idx}"><span>${c.rank}</span><span style="align-self:flex-end">${c.suit}</span></div>`;
-      }).join("");
-
-      handEl.querySelectorAll(".card.playable").forEach(el => {
-        el.onclick = () => {
-          const idx = Number(el.dataset.idx);
-          const actionId = crypto.randomUUID().slice(0, 12);
-          if (isHost) handleDrawDiscard(myId, idx);
-          else roomCh.send({
-            type: "broadcast",
-            event: "msg",
-            payload: { kind: "action_draw", fromId: myId, discardIndex: idx, roundId: roomState.roundId, turnIdx: roomState.turnIdx, actionId }
-          });
-        };
-      });
-
-      const ev = evalHand(hand);
-      document.getElementById("turnHint").textContent =
-        `Your score: ${ev.score}${ev.isSequence ? " (SEQUENCE)" : ""} · ` +
-        (myTurn ? "Your turn: click a card to draw & discard." : `Waiting on ${turnPlayer?.name || "host"}...`);
-    }
-
-    document.getElementById("filterInput").onchange = renderLobby;
-    document.getElementById("joinCodeBtn").onclick = () => enterRoom(document.getElementById("codeInput").value);
-    document.getElementById("hostBtn").onclick = () => {
-      const code = Math.random().toString(36).toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 5) || "TRIO1";
-      enterRoom(code, {
-        host: true,
-        name: document.getElementById("roomNameInput").value.trim() || undefined,
-        maxSeats: Number(document.getElementById("maxSeatsInput").value),
-        isPrivate: document.getElementById("privateInput").checked
-      });
-    };
-    document.getElementById("startBtn").onclick = dealRound;
-    document.getElementById("dropBtn").onclick = () => {
-      const actionId = crypto.randomUUID().slice(0, 12);
-      if (roomState.hostId === myId) handleDrop(myId);
-      else roomCh.send({
-        type: "broadcast",
-        event: "msg",
-        payload: { kind: "action_drop", fromId: myId, roundId: roomState.roundId, actionId }
-      });
-    };
-    document.getElementById("leaveBtn").onclick = () => leaveRoom(true);
-    document.getElementById("micBtn").onclick = async () => {
-      if (!micOn) {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        for (const pc of peers.values()) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-        micOn = true;
-        document.getElementById("micBtn").textContent = "Mic: ON";
-      } else {
-        localStream?.getTracks().forEach(t => t.stop());
-        localStream = null;
-        micOn = false;
-        document.getElementById("micBtn").textContent = "Mic: OFF";
+    async function submitAuth(e){
+      e.preventDefault();const email=els("authEmail").value.trim().toLowerCase(),password=els("authPassword").value,callsign=els("authCallsign").value.trim();
+      if(!email||password.length<8){els("authMessage").textContent="Email and an 8+ character password are required.";return}
+      if(sb){
+        const result=authMode==="signup"?await sb.auth.signUp({email,password,options:{data:{callsign:callsign||profile.name}}}):await sb.auth.signInWithPassword({email,password});
+        if(result.error){els("authMessage").textContent=result.error.message;return}
+        if(authMode==="signup"&&!result.data.session){els("authMessage").textContent="Account created. Confirmation may be required unless disabled in Supabase.";return}
+        applyAuthenticatedUser(result.data.session?.user||result.data.user);return;
       }
+      const accounts=storage.get("trio-local-accounts",{}),hash=await hashPassword(password);
+      if(authMode==="signup"){
+        if(accounts[email]){els("authMessage").textContent="Account already exists.";return}
+        accounts[email]={passwordHash:hash,callsign:callsign||"Guest"};storage.set("trio-local-accounts",accounts);
+      }else if(!accounts[email]||accounts[email].passwordHash!==hash){els("authMessage").textContent="Invalid email or password.";return}
+      profile.name=accounts[email]?.callsign||callsign||profile.name;storage.set("trio-name",profile.name);storage.set("trio-email",email);applyAuthenticatedUser({email});
+    }
+    els("loginTab").onclick=()=>{authMode="login";els("loginTab").className="primary";els("signupTab").className="";els("authSubmit").textContent="Log in";els("authCallsign").style.display="none"};
+    els("signupTab").onclick=()=>{authMode="signup";els("signupTab").className="primary";els("loginTab").className="";els("authSubmit").textContent="Create account";els("authCallsign").style.display="block"};
+    els("authForm").onsubmit=submitAuth;els("authCallsign").style.display="none";
+
+    async function healthSnapshot(){
+      const {data:{session}}=sb?(await sb.auth.getSession()).data:{session:null};
+      const expires=session?.expires_at?new Date(session.expires_at*1000).toISOString(): "none";
+      return [
+        `origin: ${location.origin}`,
+        `configured: ${Boolean(cfg.url&&cfg.anonKey)}`,
+        `auth mode: ${session?"password/session":"none"}`,
+        `auth.uid: ${session?.user?.id||"none"}`,
+        `token expiry: ${expires}`,
+        `realtime lobby: ${lobby?"tracked":"unavailable"}`,
+        `livekit token endpoint: ${cfg.livekitTokenEndpoint?"configured":"unconfigured"}`
+      ].join("\n");
+    }
+    els("healthBtn").onclick=async()=>{els("healthDrawer").style.display="block";els("healthOutput").textContent=await healthSnapshot()};
+    els("healthClose").onclick=()=>els("healthDrawer").style.display="none";
+    els("verifyDbBtn").onclick=async()=>{
+      if(!sb){els("healthOutput").textContent+="\nDB verify: Supabase not configured";return}
+      els("healthOutput").textContent+="\nDB verify: running...";
+      const {data,error}=await sb.rpc("upsert_callsign",{p_callsign:profile.name});
+      if(error){els("healthOutput").textContent+=`\nDB verify FAILED: ${error.code||"SQL"} — ${error.message}${error.hint?"\nHint: "+error.hint:""}`;return}
+      const read=await sb.from("trio_profiles").select("id,callsign,elo,wins,games_played").eq("id",data.id).single();
+      els("healthOutput").textContent+=read.error?`\nDB verify read FAILED: ${read.error.code||"SQL"} — ${read.error.message}`:`\nDB verify OK: ${JSON.stringify(read.data)}`;
     };
-  </script>
+
+    updateWallet();renderShop();renderLeaderboard();renderLocalRooms();initSupabase().then(async()=>{await initTable3D();await loadPostgresLeaderboard()});
+    </script>
 </body>
 </html>

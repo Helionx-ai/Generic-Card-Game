@@ -1,0 +1,4 @@
+client/config.js
+.env
+.env.*
+*.pem

@@ -1,0 +1,11 @@
+// Copy to config.js and fill with project values. Publishable/anon keys are public,
+// but never commit real project keys or service-role keys to this repository.
+window.TRIO_CONFIG = {
+  url: "https://YOUR-PROJECT.supabase.co",
+  anonKey: "YOUR-PUBLISHABLE-KEY",
+  livekitUrl: "wss://test-prj-yi0y2zgm.livekit.cloud",
+  livekitTokenEndpoint: "https://YOUR-PROJECT.supabase.co/functions/v1/livekit_token",
+  turnUrls: [],
+  turnUsername: "",
+  turnCredential: ""
+};

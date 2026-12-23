@@ -1,0 +1,10 @@
+// Generated/overwritten by CI/CD. Keep this file out of source control.
+window.TRIO_CONFIG = {
+  url: "__SUPABASE_URL__",
+  anonKey: "__SUPABASE_PUBLISHABLE_KEY__",
+  livekitUrl: "wss://test-prj-yi0y2zgm.livekit.cloud",
+  livekitTokenEndpoint: "__SUPABASE_URL__/functions/v1/livekit_token",
+  turnUrls: [],
+  turnUsername: "",
+  turnCredential: ""
+};

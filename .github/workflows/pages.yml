@@ -1,0 +1,48 @@
+name: Deploy TRIO to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inject public runtime configuration
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_PUBLISHABLE_KEY"
+          cat > client/config.js <<EOF
+          window.TRIO_CONFIG = {
+            url: "$SUPABASE_URL",
+            anonKey: "$SUPABASE_PUBLISHABLE_KEY",
+            livekitUrl: "wss://test-prj-yi0y2zgm.livekit.cloud",
+            livekitTokenEndpoint: "$SUPABASE_URL/functions/v1/livekit_token",
+            turnUrls: [],
+            turnUsername: "",
+            turnCredential: ""
+          };
+          EOF
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: client
+      - id: deployment
+        uses: actions/actions/deploy-pages@v4
